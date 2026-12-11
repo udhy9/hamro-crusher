@@ -1,0 +1,47 @@
+<?php
+
+/**
+ * @file
+ * Theme hooks for Apple Crusher.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Datetime\DrupalDateTime;
+
+/**
+ * Implements hook_preprocess_page().
+ */
+function apple_crusher_preprocess_page(array &$variables): void {
+  $variables['plant_name'] = t('Default Yard');
+
+  // AD clock seed; JS keeps it live. BS string filled when crusher_core is on.
+  $now = new DrupalDateTime('now', new \DateTimeZone('Asia/Kathmandu'));
+  $variables['ad_datetime'] = 'AD ' . $now->format('Y-m-d H:i:s');
+  $variables['bs_datetime'] = t('BS —');
+
+  if (\Drupal::hasService('hamro_crusher_core.nepali_date_converter')) {
+    /** @var \Drupal\hamro_crusher_core\Service\NepaliDateConverter $converter */
+    $converter = \Drupal::service('hamro_crusher_core.nepali_date_converter');
+    $bs = $converter->adToBs($now->getPhpDateTime());
+    $variables['bs_datetime'] = sprintf(
+      'BS %04d-%02d-%02d %s',
+      $bs['year'],
+      $bs['month'],
+      $bs['day'],
+      $now->format('H:i:s'),
+    );
+  }
+
+}
+
+/**
+ * Implements hook_page_attachments_alter().
+ */
+function apple_crusher_page_attachments_alter(array &$attachments): void {
+  $attachments['#attached']['drupalSettings']['crusherDesktop'] = [
+    'bridgeUrl' => 'ws://127.0.0.1:8898',
+    'otaStatusUrl' => '/crusher/api/ota/status',
+    'appUrl' => 'http://127.0.0.1:8899',
+  ];
+}

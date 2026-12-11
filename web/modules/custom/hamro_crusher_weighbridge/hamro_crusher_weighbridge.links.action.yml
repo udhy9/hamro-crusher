@@ -1,0 +1,6 @@
+entity.weighbridge_ticket.add_form:
+  route_name: entity.weighbridge_ticket.add_form
+  title: 'Add ticket'
+  appears_on:
+    - entity.weighbridge_ticket.collection
+    - hamro_crusher_weighbridge.console

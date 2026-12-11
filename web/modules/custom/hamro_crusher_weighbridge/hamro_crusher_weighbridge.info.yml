@@ -1,0 +1,13 @@
+name: 'Hamro Crusher Weighbridge'
+type: module
+description: 'Weighbridge tickets, keyboard console, scale bridge, override audit.'
+core_version_requirement: '^11'
+package: Hamro Crusher
+dependencies:
+  - hamro_crusher_core:hamro_crusher_core
+  - hamro_crusher_ird_billing:hamro_crusher_ird_billing
+  - drupal:user
+  - drupal:options
+  - drupal:text
+  - drupal:serialization
+  - drupal:jsonapi

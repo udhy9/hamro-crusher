@@ -1,0 +1,25 @@
+{#
+/**
+ * @file
+ * Tax invoice / reprint print view.
+ */
+#}
+<article class="ird-print ac-card" data-ird-print>
+  <div class="ird-print__banner{% if print_label != 'TAX INVOICE' %} ird-print__banner--copy{% endif %}">
+    {{ print_label }}
+  </div>
+  <div class="ird-print__meta">
+    <div><strong>{{ 'Invoice'|t }}</strong> {{ invoice.invoice_number.value }}</div>
+    <div><strong>{{ 'FY'|t }}</strong> {{ invoice.fiscal_year.value }}</div>
+    <div><strong>{{ 'AD'|t }}</strong> {{ invoice.invoice_date_ad.value|slice(0, 10) }}</div>
+    <div><strong>{{ 'BS'|t }}</strong> {{ invoice.invoice_date_bs.value }}</div>
+    <div><strong>{{ 'Taxable'|t }}</strong> <span class="ac-numeric">{{ invoice.taxable_amount.value }}</span></div>
+    <div><strong>{{ 'VAT'|t }}</strong> <span class="ac-numeric">{{ invoice.vat_amount.value }}</span></div>
+    <div><strong>{{ 'Total'|t }}</strong> <span class="ac-numeric">{{ invoice.total_amount.value }}</span></div>
+    <div><strong>{{ 'CBMS'|t }}</strong> {{ invoice.cbms_sync_status.value }}</div>
+  </div>
+  <div class="ird-print__qr">
+    <strong>{{ 'QR payload'|t }}</strong>
+    <pre>{{ invoice.qr_payload.value }}</pre>
+  </div>
+</article>

@@ -1,0 +1,12 @@
+name: 'Hamro Crusher Production'
+type: module
+description: 'Production batches and machine shift fuel variance.'
+core_version_requirement: '^11'
+package: Hamro Crusher
+dependencies:
+  - hamro_crusher_core:hamro_crusher_core
+  - drupal:user
+  - drupal:options
+  - drupal:text
+  - drupal:serialization
+  - drupal:jsonapi

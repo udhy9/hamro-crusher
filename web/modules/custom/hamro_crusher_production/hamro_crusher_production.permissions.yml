@@ -1,0 +1,10 @@
+administer production batch:
+  title: 'Administer production batches'
+  restrict access: true
+
+administer machine shift log:
+  title: 'Administer machine shift logs'
+  restrict access: true
+
+access production overview:
+  title: 'Access production overview'

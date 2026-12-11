@@ -1,0 +1,23 @@
+entity.crusher_plant.add_form:
+  route_name: entity.crusher_plant.add_form
+  title: 'Add plant'
+  appears_on:
+    - entity.crusher_plant.collection
+
+entity.material_item.add_form:
+  route_name: entity.material_item.add_form
+  title: 'Add material'
+  appears_on:
+    - entity.material_item.collection
+
+entity.fleet_machinery.add_form:
+  route_name: entity.fleet_machinery.add_form
+  title: 'Add machinery'
+  appears_on:
+    - entity.fleet_machinery.collection
+
+entity.party_account.add_form:
+  route_name: entity.party_account.add_form
+  title: 'Add party'
+  appears_on:
+    - entity.party_account.collection

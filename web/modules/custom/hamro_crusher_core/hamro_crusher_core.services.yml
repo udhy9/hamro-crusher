@@ -1,0 +1,4 @@
+services:
+  hamro_crusher_core.nepali_date_converter:
+    class: Drupal\hamro_crusher_core\Service\NepaliDateConverter
+    arguments: ['@datetime.time']

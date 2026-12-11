@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\hamro_crusher_ota\Controller;
+
+use Drupal\Core\Controller\ControllerBase;
+use Drupal\hamro_crusher_ota\Service\ManifestChecker;
+use Drupal\hamro_crusher_ota\Service\UpdateCoordinator;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
+
+/**
+ * OTA status UI + JSON for the status-bar pill.
+ */
+final class OtaStatusController extends ControllerBase {
+
+  public function __construct(
+    private readonly ManifestChecker $checker,
+    private readonly UpdateCoordinator $coordinator,
+  ) {}
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container): static {
+    return new static(
+      $container->get('hamro_crusher_ota.manifest_checker'),
+      $container->get('hamro_crusher_ota.update_coordinator'),
+    );
+  }
+
+  public function status(): array {
+    $last = $this->checker->lastStatus();
+    return [
+      '#theme' => 'item_list',
+      '#title' => $this->t('OTA status'),
+      '#items' => [
+        $this->t('Current: @v', ['@v' => $last['current'] ?? '—']),
+        $this->t('Latest: @v', ['@v' => $last['latest'] ?? '—']),
+        $this->t('Update available: @y', ['@y' => !empty($last['update_available']) ? 'yes' : 'no']),
+        $this->t('Source: @s', ['@s' => $last['source'] ?? '—']),
+        $this->t('Notes: @n', ['@n' => $last['notes'] ?? '—']),
+      ],
+    ];
+  }
+
+  public function apiStatus(): JsonResponse {
+    return new JsonResponse($this->checker->lastStatus());
+  }
+
+  public function apiCheck(): JsonResponse {
+    return new JsonResponse($this->checker->check(FALSE));
+  }
+
+}

@@ -1,0 +1,6 @@
+services:
+  hamro_crusher_core.commands:
+    class: Drupal\hamro_crusher_core\Commands\CrusherSeedCommands
+    arguments: ['@entity_type.manager', '@hamro_crusher_core.nepali_date_converter']
+    tags:
+      - { name: drush.command }

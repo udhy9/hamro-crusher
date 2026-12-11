@@ -1,0 +1,29 @@
+hamro_crusher_ird_billing.overview:
+  title: 'IRD Billing'
+  route_name: hamro_crusher_ird_billing.overview
+  parent: hamro_crusher_core.admin
+  weight: 60
+
+hamro_crusher_ird_billing.invoices:
+  title: 'Tax invoices'
+  route_name: entity.ird_invoice.collection
+  parent: hamro_crusher_ird_billing.overview
+  weight: 0
+
+hamro_crusher_ird_billing.notes:
+  title: 'Credit / Debit notes'
+  route_name: entity.ird_note.collection
+  parent: hamro_crusher_ird_billing.overview
+  weight: 10
+
+hamro_crusher_ird_billing.audit:
+  title: 'Audit log'
+  route_name: entity.ird_audit_log.collection
+  parent: hamro_crusher_ird_billing.overview
+  weight: 20
+
+hamro_crusher_ird_billing.cbms:
+  title: 'CBMS sync'
+  route_name: hamro_crusher_ird_billing.cbms_status
+  parent: hamro_crusher_ird_billing.overview
+  weight: 30

@@ -1,0 +1,44 @@
+services:
+  hamro_crusher_ird_billing.audit_logger:
+    class: Drupal\hamro_crusher_ird_billing\Service\AuditLogger
+    arguments:
+      - '@entity_type.manager'
+      - '@current_user'
+      - '@datetime.time'
+      - '@hamro_crusher_core.nepali_date_converter'
+
+  hamro_crusher_ird_billing.invoice_numberer:
+    class: Drupal\hamro_crusher_ird_billing\Service\InvoiceNumberer
+    arguments:
+      - '@entity_type.manager'
+      - '@state'
+      - '@hamro_crusher_core.nepali_date_converter'
+      - '@lock'
+
+  hamro_crusher_ird_billing.invoice_engine:
+    class: Drupal\hamro_crusher_ird_billing\Service\InvoiceEngine
+    arguments:
+      - '@hamro_crusher_ird_billing.invoice_numberer'
+      - '@hamro_crusher_ird_billing.audit_logger'
+      - '@hamro_crusher_core.nepali_date_converter'
+      - '@current_user'
+      - '@datetime.time'
+      - '@hamro_crusher_ird_billing.ledger_guard'
+
+  hamro_crusher_ird_billing.cbms_client:
+    class: Drupal\hamro_crusher_ird_billing\Service\CbmsSandboxClient
+    arguments: ['@state', '@logger.factory', '@datetime.time']
+
+  hamro_crusher_ird_billing.cbms_queue:
+    class: Drupal\hamro_crusher_ird_billing\Service\CbmsSyncQueue
+    arguments: ['@queue', '@hamro_crusher_ird_billing.cbms_client', '@hamro_crusher_ird_billing.audit_logger']
+
+  hamro_crusher_ird_billing.register_export:
+    class: Drupal\hamro_crusher_ird_billing\Service\RegisterExportService
+    arguments:
+      - '@entity_type.manager'
+      - '@hamro_crusher_core.nepali_date_converter'
+
+  hamro_crusher_ird_billing.ledger_guard:
+    class: Drupal\hamro_crusher_ird_billing\EventSubscriber\ImmutableLedgerSubscriber
+    arguments: ['@hamro_crusher_ird_billing.audit_logger']

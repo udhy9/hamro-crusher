@@ -1,0 +1,55 @@
+.wb-console {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.wb-console__hotkeys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: #6e6e73;
+}
+
+.wb-console__hotkeys kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 6px;
+  background: #fff;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-console__status[data-state='ready'] {
+  color: #34c759;
+}
+
+.wb-console__status[data-state='alert'] {
+  color: #ff9500;
+}
+
+.wb-console__status[data-state='offline'] {
+  color: #ff3b30;
+}
+
+.wb-console__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-console__table th,
+.wb-console__table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  text-align: left;
+}
+
+@media print {
+  .wb-console__hotkeys,
+  .ac-status-bar,
+  .wb-no-print {
+    display: none !important;
+  }
+}

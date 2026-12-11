@@ -1,0 +1,38 @@
+{#
+/**
+ * @file
+ * Top status bar: plant switcher, BS/AD clock, operational pills.
+ */
+#}
+<header class="ac-status-bar" role="banner" aria-label="{{ 'Plant status'|t }}">
+  <div class="ac-status-bar__brand">Hamro Crusher</div>
+
+  <div class="ac-status-bar__plant" data-ac-plant-switcher title="{{ 'Plant switcher (Phase 2)'|t }}">
+    <span class="ac-status-bar__plant-label">{{ 'Plant'|t }}</span>
+    <span data-ac-plant-name>{{ plant_name|default('Default Yard'|t) }}</span>
+  </div>
+
+  <div class="ac-status-bar__clock" data-ac-clock>
+    <span class="ac-status-bar__clock-bs" data-ac-clock-bs>
+      {{ bs_datetime|default('BS —'|t) }}
+    </span>
+    <span class="ac-status-bar__clock-ad" data-ac-clock-ad>
+      {{ ad_datetime|default('AD —'|t) }}
+    </span>
+  </div>
+
+  <div class="ac-status-bar__pills" data-ac-status-pills>
+    <span class="ac-pill ac-pill--ready" data-ac-pill="weighbridge" title="{{ 'Weighbridge scale'|t }}">
+      <span class="ac-pill__dot" aria-hidden="true"></span>
+      <span data-ac-pill-label>{{ 'Weighbridge Scale'|t }}</span>
+    </span>
+    <span class="ac-pill ac-pill--syncing" data-ac-pill="cbms" title="{{ 'CBMS sync'|t }}">
+      <span class="ac-pill__dot" aria-hidden="true"></span>
+      <span data-ac-pill-label>{{ 'CBMS Sync'|t }}</span>
+    </span>
+    <span class="ac-pill" data-ac-pill="ota" title="{{ 'OTA updates'|t }}">
+      <span class="ac-pill__dot" aria-hidden="true"></span>
+      <span data-ac-pill-label>{{ 'OTA Update'|t }}</span>
+    </span>
+  </div>
+</header>

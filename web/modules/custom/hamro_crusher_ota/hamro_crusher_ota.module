@@ -1,0 +1,20 @@
+<?php
+
+/**
+ * @file
+ * Crusher OTA — silent startup check hook for cron/desktop.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_cron() — silent manifest check.
+ */
+function hamro_crusher_ota_cron(): void {
+  try {
+    \Drupal::service('hamro_crusher_ota.manifest_checker')->check(TRUE);
+  }
+  catch (\Throwable $e) {
+    \Drupal::logger('hamro_crusher_ota')->warning('Cron OTA check failed: @m', ['@m' => $e->getMessage()]);
+  }
+}

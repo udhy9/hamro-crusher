@@ -1,0 +1,42 @@
+{#
+/**
+ * @file
+ * Page template with top status bar shell.
+ */
+#}
+{% include '@apple_crusher/status-bar.html.twig' %}
+
+<div class="ac-layout layout-container">
+  {% if page.header %}
+    <header class="ac-header" role="banner">
+      {{ page.header }}
+    </header>
+  {% endif %}
+
+  {% if page.primary_menu %}
+    <nav class="ac-nav" role="navigation" aria-label="{{ 'Primary'|t }}">
+      {{ page.primary_menu }}
+    </nav>
+  {% endif %}
+
+  <div class="ac-main-wrap">
+    {% if page.sidebar %}
+      <aside class="ac-sidebar" role="complementary">
+        {{ page.sidebar }}
+      </aside>
+    {% endif %}
+
+    <main class="ac-main" role="main">
+      <a id="main-content" tabindex="-1"></a>
+      <div class="ac-card">
+        {{ page.content }}
+      </div>
+    </main>
+  </div>
+
+  {% if page.footer %}
+    <footer class="ac-footer" role="contentinfo">
+      {{ page.footer }}
+    </footer>
+  {% endif %}
+</div>

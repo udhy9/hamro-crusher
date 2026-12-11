@@ -1,0 +1,14 @@
+administer weighbridge ticket:
+  title: 'Administer weighbridge tickets'
+  restrict access: true
+
+access weighbridge console:
+  title: 'Access weighbridge console'
+
+override weighbridge weight:
+  title: 'Manually override weighbridge weights (supervisor)'
+  description: 'Required for manual Gross/Tare entry; writes immutable IRD audit log.'
+  restrict access: true
+
+print weighbridge challan:
+  title: 'Print weighbridge challan / gate pass'

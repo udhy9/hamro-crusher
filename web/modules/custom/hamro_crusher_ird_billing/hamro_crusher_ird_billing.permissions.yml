@@ -1,0 +1,24 @@
+administer ird invoice:
+  title: 'Administer IRD invoices'
+  restrict access: true
+
+create ird invoice:
+  title: 'Create IRD tax invoices'
+
+reprint ird invoice:
+  title: 'Reprint IRD invoices'
+
+void ird invoice:
+  title: 'Void IRD invoices via credit/debit note only'
+  restrict access: true
+
+access ird audit log:
+  title: 'View IRD audit trail'
+  restrict access: true
+
+administer cbms sync:
+  title: 'Administer CBMS sync queue'
+  restrict access: true
+
+export ird registers:
+  title: 'Export IRD sales/purchase registers'

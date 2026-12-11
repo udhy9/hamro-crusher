@@ -1,0 +1,30 @@
+hamro_crusher_core.admin:
+  title: 'Crusher ERP'
+  description: 'Stone crusher plants, materials, fleet, and parties.'
+  route_name: hamro_crusher_core.admin_overview
+  parent: system.admin
+  weight: -5
+
+hamro_crusher_core.plants:
+  title: 'Plants'
+  route_name: entity.crusher_plant.collection
+  parent: hamro_crusher_core.admin
+  weight: 0
+
+hamro_crusher_core.materials:
+  title: 'Materials'
+  route_name: entity.material_item.collection
+  parent: hamro_crusher_core.admin
+  weight: 10
+
+hamro_crusher_core.fleet:
+  title: 'Fleet'
+  route_name: entity.fleet_machinery.collection
+  parent: hamro_crusher_core.admin
+  weight: 20
+
+hamro_crusher_core.parties:
+  title: 'Parties'
+  route_name: entity.party_account.collection
+  parent: hamro_crusher_core.admin
+  weight: 30

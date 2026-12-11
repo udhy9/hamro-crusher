@@ -1,0 +1,14 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\hamro_crusher_core\Entity;
+
+use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Entity\EntityChangedInterface;
+use Drupal\user\EntityOwnerInterface;
+
+/**
+ * Provides an interface for party account entities.
+ */
+interface PartyAccountInterface extends ContentEntityInterface, EntityChangedInterface, EntityOwnerInterface {}

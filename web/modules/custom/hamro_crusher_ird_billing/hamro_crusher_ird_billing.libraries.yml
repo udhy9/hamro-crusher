@@ -1,0 +1,5 @@
+invoice_print:
+  version: 1.x
+  css:
+    theme:
+      css/invoice-print.css: {}

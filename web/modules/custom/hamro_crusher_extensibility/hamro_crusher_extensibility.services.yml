@@ -1,0 +1,4 @@
+services:
+  plugin.manager.crusher_feature:
+    class: Drupal\hamro_crusher_extensibility\Service\CrusherFeaturePluginManager
+    parent: default_plugin_manager

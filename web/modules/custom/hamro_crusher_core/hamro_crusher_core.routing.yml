@@ -1,0 +1,17 @@
+hamro_crusher_core.admin_overview:
+  path: '/admin/crusher'
+  defaults:
+    _controller: '\Drupal\system\Controller\SystemController::systemAdminMenuBlockPage'
+    _title: 'Crusher ERP'
+  requirements:
+    _permission: 'access crusher overview'
+
+hamro_crusher_core.health:
+  path: '/health'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\HealthController::health'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE

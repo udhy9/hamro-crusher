@@ -1,0 +1,12 @@
+console:
+  version: 1.x
+  css:
+    theme:
+      css/console.css: {}
+  js:
+    js/console-hotkeys.js: {}
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
+    - core/once
+    - core/drupal.ajax

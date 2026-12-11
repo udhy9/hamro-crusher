@@ -1,0 +1,57 @@
+hamro_crusher_ird_billing.overview:
+  path: '/admin/crusher/ird'
+  defaults:
+    _controller: '\Drupal\system\Controller\SystemController::systemAdminMenuBlockPage'
+    _title: 'IRD Billing'
+  requirements:
+    _permission: 'create ird invoice'
+
+hamro_crusher_ird_billing.cbms_status:
+  path: '/admin/crusher/ird/cbms'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_ird_billing\Controller\CbmsStatusController::status'
+    _title: 'CBMS sync status'
+  requirements:
+    _permission: 'administer cbms sync'
+
+hamro_crusher_ird_billing.cbms_retry:
+  path: '/admin/crusher/ird/cbms/retry'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_ird_billing\Controller\CbmsStatusController::retry'
+    _title: 'Retry CBMS queue'
+  requirements:
+    _permission: 'administer cbms sync'
+    _csrf_token: 'TRUE'
+
+hamro_crusher_ird_billing.export_sales:
+  path: '/admin/crusher/ird/export/sales'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_ird_billing\Controller\RegisterExportController::sales'
+    _title: 'Sales register export'
+  requirements:
+    _permission: 'export ird registers'
+
+hamro_crusher_ird_billing.export_purchase:
+  path: '/admin/crusher/ird/export/purchase'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_ird_billing\Controller\RegisterExportController::purchase'
+    _title: 'Purchase register export'
+  requirements:
+    _permission: 'export ird registers'
+
+hamro_crusher_ird_billing.export_audit:
+  path: '/admin/crusher/ird/export/audit'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_ird_billing\Controller\RegisterExportController::audit'
+    _title: 'Audit trail export'
+  requirements:
+    _permission: 'access ird audit log'
+
+entity.ird_invoice.reprint:
+  path: '/admin/crusher/ird/invoice/{ird_invoice}/reprint'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_ird_billing\Controller\InvoicePrintController::reprint'
+    _title: 'Reprint invoice'
+  requirements:
+    _permission: 'reprint ird invoice'
+    _entity_access: 'ird_invoice.view'

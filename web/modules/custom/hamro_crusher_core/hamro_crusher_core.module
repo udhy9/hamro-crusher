@@ -1,0 +1,23 @@
+<?php
+
+/**
+ * @file
+ * Crusher Core — domain entities and Nepali date/NPR helpers.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Routing\RouteMatchInterface;
+
+/**
+ * Implements hook_help().
+ */
+function hamro_crusher_core_help(string $route_name, RouteMatchInterface $route_match): string {
+  if ($route_name !== 'help.page.hamro_crusher_core') {
+    return '';
+  }
+
+  return '<p>' . t(
+    'Provides multi-yard crusher plants, material stock items, fleet machinery, party accounts, and the <code>NepaliDateConverter</code> service (BS/AD, fiscal year Shrawan–Ashadh, NPR formatting). Entities are Views-ready and exposed via JSON:API.',
+  ) . '</p>';
+}

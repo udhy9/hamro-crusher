@@ -1,0 +1,12 @@
+services:
+  hamro_crusher_ota.manifest_checker:
+    class: Drupal\hamro_crusher_ota\Service\ManifestChecker
+    arguments: ['@http_client', '@state', '@logger.factory', '@file_system']
+
+  hamro_crusher_ota.update_coordinator:
+    class: Drupal\hamro_crusher_ota\Service\UpdateCoordinator
+    arguments:
+      - '@hamro_crusher_ota.manifest_checker'
+      - '@state'
+      - '@logger.factory'
+      - '@datetime.time'

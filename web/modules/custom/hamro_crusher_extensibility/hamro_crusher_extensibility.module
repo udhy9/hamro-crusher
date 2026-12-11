@@ -1,0 +1,18 @@
+<?php
+
+/**
+ * @file
+ * Crusher feature plugin discovery bootstrap.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_help().
+ */
+function hamro_crusher_extensibility_help(string $route_name): string {
+  if ($route_name !== 'help.page.hamro_crusher_extensibility') {
+    return '';
+  }
+  return '<p>' . t('Register optional yard features with <code>#[CrusherFeature]</code> under <code>Plugin/CrusherFeature</code>. Managed by <code>plugin.manager.crusher_feature</code>.') . '</p>';
+}

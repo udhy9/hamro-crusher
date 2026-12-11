@@ -1,0 +1,13 @@
+name: 'Hamro Crusher IRD Billing'
+type: module
+description: 'IRD Electronic Billing, immutable ledger, CBMS sync sandbox.'
+core_version_requirement: '^11'
+package: Hamro Crusher
+dependencies:
+  - hamro_crusher_core:hamro_crusher_core
+  - drupal:user
+  - drupal:options
+  - drupal:text
+  - drupal:serialization
+  - drupal:jsonapi
+  - drupal:datetime

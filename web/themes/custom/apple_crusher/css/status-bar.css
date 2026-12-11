@@ -1,0 +1,138 @@
+/**
+ * @file
+ * Top status bar shell — plant, BS/AD clock, operational pills.
+ */
+
+.ac-status-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: var(--ac-space-3);
+  min-height: var(--ac-status-bar-height);
+  padding: var(--ac-space-2) var(--ac-space-4);
+  background: rgba(245, 245, 247, 0.86);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  border-bottom: var(--ac-hairline);
+}
+
+.ac-status-bar__brand {
+  font-weight: 700;
+  font-size: 0.8125rem;
+  letter-spacing: -0.01em;
+  color: var(--ac-text);
+  white-space: nowrap;
+}
+
+.ac-status-bar__plant {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ac-space-2);
+  padding: 4px 12px;
+  border: var(--ac-hairline);
+  border-radius: var(--ac-radius-pill);
+  background: var(--ac-surface);
+  color: var(--ac-text-secondary);
+  font-size: 0.75rem;
+  cursor: default;
+}
+
+.ac-status-bar__plant-label {
+  color: var(--ac-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.625rem;
+}
+
+.ac-status-bar__clock {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ac-status-bar__clock-bs {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ac-text);
+}
+
+.ac-status-bar__clock-ad {
+  font-size: 0.625rem;
+  color: var(--ac-text-tertiary);
+}
+
+.ac-status-bar__pills {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ac-space-2);
+}
+
+.ac-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--ac-radius-pill);
+  border: var(--ac-hairline);
+  background: var(--ac-surface);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--ac-text-secondary);
+  white-space: nowrap;
+}
+
+.ac-pill__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ac-text-tertiary);
+}
+
+.ac-pill--ready .ac-pill__dot {
+  background: var(--ac-success);
+}
+
+.ac-pill--syncing .ac-pill__dot {
+  background: var(--ac-primary);
+  animation: ac-pulse 1.4s ease-in-out infinite;
+}
+
+.ac-pill--alert .ac-pill__dot {
+  background: var(--ac-alert);
+}
+
+.ac-pill--offline .ac-pill__dot {
+  background: var(--ac-danger);
+}
+
+@keyframes ac-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@media (max-width: 840px) {
+  .ac-status-bar {
+    flex-wrap: wrap;
+    min-height: auto;
+    padding-block: var(--ac-space-3);
+  }
+
+  .ac-status-bar__clock {
+    margin-left: 0;
+    text-align: left;
+    order: 3;
+    width: 100%;
+  }
+}

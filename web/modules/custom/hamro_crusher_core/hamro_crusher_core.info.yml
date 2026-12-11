@@ -1,0 +1,12 @@
+name: 'Hamro Crusher Core'
+type: module
+description: 'Core domain entities, Nepali date/NPR utilities, health, demo seed.'
+core_version_requirement: '^11'
+package: Hamro Crusher
+dependencies:
+  - drupal:text
+  - drupal:options
+  - drupal:user
+  - drupal:views
+  - drupal:serialization
+  - drupal:jsonapi

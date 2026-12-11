@@ -1,0 +1,11 @@
+entity.production_batch.add_form:
+  route_name: entity.production_batch.add_form
+  title: 'Add batch'
+  appears_on:
+    - entity.production_batch.collection
+
+entity.machine_shift_log.add_form:
+  route_name: entity.machine_shift_log.add_form
+  title: 'Add shift log'
+  appears_on:
+    - entity.machine_shift_log.collection

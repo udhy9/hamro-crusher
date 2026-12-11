@@ -1,0 +1,18 @@
+administer crusher plant:
+  title: 'Administer crusher plants'
+  restrict access: true
+
+administer material item:
+  title: 'Administer material items'
+  restrict access: true
+
+administer fleet machinery:
+  title: 'Administer fleet machinery'
+  restrict access: true
+
+administer party account:
+  title: 'Administer party accounts'
+  restrict access: true
+
+access crusher overview:
+  title: 'Access crusher ERP overview'

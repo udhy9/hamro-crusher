@@ -1,0 +1,53 @@
+<?php
+
+/**
+ * @file
+ * Weighbridge tickets and console.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\hamro_crusher_weighbridge\Entity\WeighbridgeTicketInterface;
+use Drupal\hamro_crusher_weighbridge\EventSubscriber\WeightOverrideSubscriber;
+
+/**
+ * Implements hook_theme().
+ */
+function hamro_crusher_weighbridge_theme(): array {
+  return [
+    'weighbridge_console' => [
+      'variables' => [
+        'tickets' => [],
+        'add_url' => '',
+      ],
+      'template' => 'weighbridge-console',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_entity_insert().
+ */
+function hamro_crusher_weighbridge_entity_insert(EntityInterface $entity): void {
+  if ($entity instanceof WeighbridgeTicketInterface) {
+    \Drupal::service('hamro_crusher_weighbridge.override_subscriber')->onTicketWrite($entity, 'insert');
+  }
+}
+
+/**
+ * Implements hook_entity_update().
+ */
+function hamro_crusher_weighbridge_entity_update(EntityInterface $entity): void {
+  if ($entity instanceof WeighbridgeTicketInterface) {
+    \Drupal::service('hamro_crusher_weighbridge.override_subscriber')->onTicketWrite($entity, 'update');
+  }
+}
+
+/**
+ * Implements hook_form_alter() for supervisor override UX hint.
+ */
+function hamro_crusher_weighbridge_form_weighbridge_ticket_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+  $form['#attributes']['data-wb-form'] = 'ticket';
+}

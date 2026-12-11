@@ -1,0 +1,14 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - hamro_crusher_weighbridge
+id: weighbridge_supervisor
+label: 'Weighbridge supervisor'
+weight: 5
+is_admin: false
+permissions:
+  - 'access weighbridge console'
+  - 'administer weighbridge ticket'
+  - 'override weighbridge weight'
+  - 'print weighbridge challan'

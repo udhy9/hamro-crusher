@@ -1,0 +1,19 @@
+name: 'Apple Crusher'
+type: theme
+description: 'Apple-inspired daylight industrial UX for Hamro Crusher Management System (Nepal).'
+core_version_requirement: '^11'
+base theme: false
+package: Hamro Crusher
+
+libraries:
+  - apple_crusher/global
+
+regions:
+  status_bar: 'Status bar'
+  header: 'Header'
+  primary_menu: 'Primary menu'
+  content: 'Content'
+  sidebar: 'Sidebar'
+  footer: 'Footer'
+  page_top: 'Page top'
+  page_bottom: 'Page bottom'

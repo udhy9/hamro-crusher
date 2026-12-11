@@ -1,0 +1,18 @@
+hamro_crusher_weighbridge.console:
+  path: '/crusher/weighbridge/console'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_weighbridge\Controller\WeighbridgeConsoleController::console'
+    _title: 'Weighbridge console'
+  requirements:
+    _permission: 'access weighbridge console'
+
+hamro_crusher_weighbridge.scale_capture:
+  path: '/crusher/weighbridge/api/scale-capture'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_weighbridge\Controller\WeighbridgeConsoleController::scaleCapture'
+  methods: [POST]
+  requirements:
+    _permission: 'access weighbridge console'
+    _format: 'json'
+  options:
+    _csrf_request_header_token: TRUE

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hamro Crusher Management System</title>
+    <style>
+      :root {
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+        color: #1d1d1f;
+        background: #f5f5f7;
+      }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+      .boot { text-align: center; padding: 2rem; }
+      .boot h1 { letter-spacing: -0.03em; margin: 0 0 0.5rem; font-size: 1.5rem; }
+      .boot p { color: #6e6e73; }
+      .boot code { font-variant-numeric: tabular-nums; }
+      .err { color: #ff3b30; white-space: pre-wrap; max-width: 36rem; }
+    </style>
+  </head>
+  <body>
+    <div class="boot">
+      <h1>Hamro Crusher Management System</h1>
+      <p>Starting local plant server…</p>
+      <p><code id="status">boot</code></p>
+      <p class="err" id="error" hidden></p>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

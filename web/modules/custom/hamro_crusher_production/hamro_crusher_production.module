@@ -1,0 +1,8 @@
+<?php
+
+/**
+ * @file
+ * Production batches and machine shift logs.
+ */
+
+declare(strict_types=1);

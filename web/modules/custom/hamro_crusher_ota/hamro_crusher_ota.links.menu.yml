@@ -1,0 +1,6 @@
+hamro_crusher_ota.status:
+  title: 'OTA updates'
+  description: 'Version manifest and desktop updater status.'
+  route_name: hamro_crusher_ota.status
+  parent: hamro_crusher_core.admin
+  weight: 90

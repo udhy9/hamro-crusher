@@ -1,0 +1,7 @@
+name: 'Hamro Crusher OTA'
+type: module
+description: 'Over-the-air update status and desktop updater bridge.'
+core_version_requirement: '^11'
+package: Hamro Crusher
+dependencies:
+  - hamro_crusher_core:hamro_crusher_core

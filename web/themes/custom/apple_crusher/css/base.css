@@ -1,0 +1,83 @@
+/**
+ * @file
+ * Base typography and page canvas.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--ac-font);
+  color: var(--ac-text);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(0, 113, 227, 0.06), transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, rgba(52, 199, 89, 0.05), transparent 50%),
+    var(--ac-canvas);
+}
+
+a {
+  color: var(--ac-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--ac-space-3);
+}
+
+p {
+  margin: 0 0 var(--ac-space-3);
+  color: var(--ac-text-secondary);
+  line-height: 1.5;
+}
+
+/* Tabular figures for industrial quantities and NPR. */
+.ac-numeric,
+.field--name-tare-weight,
+.field--name-kg-per-cft,
+.field--name-live-stock-kg,
+.field--name-live-stock-cft,
+.field--name-default-cft-density,
+.field--name-benchmark-liters-hr,
+.field--name-credit-limit-npr,
+.field--type-decimal,
+.field--type-float,
+.views-field-tare-weight,
+.views-field-kg-per-cft,
+.views-field-live-stock-kg,
+.views-field-credit-limit-npr {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.ac-layout {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--ac-space-5) var(--ac-space-4) var(--ac-space-6);
+}
+
+.ac-page-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ac-text);
+}

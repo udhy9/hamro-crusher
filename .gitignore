@@ -1,0 +1,59 @@
+# Composer
+/vendor/
+composer.lock
+
+# Drupal core & contrib (installed via Composer)
+/web/core/
+/web/modules/contrib/
+/web/themes/contrib/
+/web/profiles/contrib/
+/web/libraries/
+/web/autoload.php
+/web/index.php
+/web/update.php
+/web/robots.txt
+/web/.csslintrc
+/web/.eslintignore
+/web/.eslintrc.json
+/web/.ht.router.php
+/web/.htaccess
+/web/INSTALL.txt
+/web/README.md
+/web/example.gitignore
+/web/sites/README.txt
+/web/sites/development.services.yml
+/web/sites/example.settings.local.php
+/web/sites/example.sites.php
+/web/sites/default/default.services.yml
+/web/sites/default/default.settings.php
+
+# Runtime / local
+/web/sites/default/files/
+/web/sites/default/settings.php
+/web/sites/default/settings.local.php
+/web/sites/default/services.yml
+*.sqlite
+*.sqlite-*
+/private/*
+!/private/.gitkeep
+/tmp/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+*~
+
+# Drush / PHPUnit
+.phpunit.result.cache
+/.phpunit.cache/
+drush/drush.yml
+
+# Desktop shell build artefacts (Phase 3+)
+/desktop-shell/dist/
+/desktop-shell/node_modules/
+/desktop-shell/src-tauri/target/
+/desktop-shell/src-tauri/gen/
+/desktop-shell/crates/crusher-runtime/target/
+/web/.crusher-router.php

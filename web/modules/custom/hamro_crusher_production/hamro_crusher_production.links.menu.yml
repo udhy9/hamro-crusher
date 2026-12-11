@@ -1,0 +1,17 @@
+hamro_crusher_production.overview:
+  title: 'Production'
+  route_name: hamro_crusher_production.overview
+  parent: hamro_crusher_core.admin
+  weight: 50
+
+hamro_crusher_production.batches:
+  title: 'Production batches'
+  route_name: entity.production_batch.collection
+  parent: hamro_crusher_production.overview
+  weight: 0
+
+hamro_crusher_production.shifts:
+  title: 'Machine shift logs'
+  route_name: entity.machine_shift_log.collection
+  parent: hamro_crusher_production.overview
+  weight: 10

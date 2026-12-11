@@ -1,0 +1,26 @@
+hamro_crusher_ota.status:
+  path: '/admin/crusher/ota'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_ota\Controller\OtaStatusController::status'
+    _title: 'OTA updates'
+  requirements:
+    _permission: 'administer crusher ota'
+
+hamro_crusher_ota.api_status:
+  path: '/crusher/api/ota/status'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_ota\Controller\OtaStatusController::apiStatus'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE
+
+hamro_crusher_ota.api_check:
+  path: '/crusher/api/ota/check'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_ota\Controller\OtaStatusController::apiCheck'
+  methods: [POST]
+  requirements:
+    _permission: 'administer crusher ota'
+    _csrf_request_header_token: TRUE

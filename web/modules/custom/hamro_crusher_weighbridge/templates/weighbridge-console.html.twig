@@ -1,0 +1,53 @@
+{#
+/**
+ * @file
+ * Weighbridge keyboard console.
+ */
+#}
+<div class="wb-console ac-card">
+  <div class="wb-console__header">
+    <h1 class="ac-page-title">{{ 'Weighbridge console'|t }}</h1>
+    <p>{{ 'Alt+N new ticket · Enter capture scale · Ctrl+P print challan'|t }}</p>
+  </div>
+
+  <div class="wb-console__hotkeys wb-no-print" aria-label="{{ 'Hotkeys'|t }}">
+    <span><kbd>Alt</kbd>+<kbd>N</kbd> {{ 'New'|t }}</span>
+    <span><kbd>Enter</kbd> {{ 'Capture scale'|t }}</span>
+    <span><kbd>Ctrl</kbd>+<kbd>P</kbd> {{ 'Print challan'|t }}</span>
+  </div>
+
+  <p class="wb-console__status" data-wb-scale-status data-state="ready">{{ 'Scale ready'|t }}</p>
+
+  <p class="wb-no-print">
+    <a class="ac-btn" href="{{ add_url }}">{{ 'New ticket'|t }}</a>
+  </p>
+
+  <div data-wb-challan>
+    <table class="wb-console__table">
+      <thead>
+        <tr>
+          <th>{{ 'Ticket'|t }}</th>
+          <th>{{ 'Direction'|t }}</th>
+          <th>{{ 'Net kg'|t }}</th>
+          <th>{{ 'Net CFT'|t }}</th>
+          <th>{{ 'Royalty'|t }}</th>
+          <th>{{ 'Status'|t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ticket in tickets %}
+          <tr>
+            <td>{{ ticket.toLink }}</td>
+            <td>{{ ticket.direction.value }}</td>
+            <td class="ac-numeric">{{ ticket.net_kg.value }}</td>
+            <td class="ac-numeric">{{ ticket.net_cft.value }}</td>
+            <td>{{ ticket.royalty_slip_no.value }}</td>
+            <td>{{ ticket.status.value }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6">{{ 'No tickets yet. Press Alt+N.'|t }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

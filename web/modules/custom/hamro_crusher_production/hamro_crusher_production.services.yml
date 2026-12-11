@@ -1,0 +1,7 @@
+services:
+  hamro_crusher_production.batch_costing:
+    class: Drupal\hamro_crusher_production\Service\BatchCostingService
+    arguments: ['@entity_type.manager']
+
+  hamro_crusher_production.fuel_variance:
+    class: Drupal\hamro_crusher_production\Service\FuelVarianceService

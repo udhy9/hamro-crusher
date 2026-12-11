@@ -1,0 +1,3 @@
+administer crusher ota:
+  title: 'Administer Crusher OTA updates'
+  restrict access: true

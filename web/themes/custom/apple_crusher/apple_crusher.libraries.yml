@@ -1,0 +1,15 @@
+global:
+  version: 1.x
+  css:
+    theme:
+      css/variables.css: {}
+      css/base.css: {}
+      css/status-bar.css: {}
+      css/components.css: {}
+  js:
+    js/status-bar.js: {}
+    js/desktop-bridge.js: {}
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
+    - core/once

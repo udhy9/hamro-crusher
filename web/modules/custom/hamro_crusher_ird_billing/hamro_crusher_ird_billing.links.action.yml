@@ -1,0 +1,11 @@
+entity.ird_invoice.add_form:
+  route_name: entity.ird_invoice.add_form
+  title: 'New tax invoice'
+  appears_on:
+    - entity.ird_invoice.collection
+
+entity.ird_note.add_form:
+  route_name: entity.ird_note.add_form
+  title: 'New credit/debit note'
+  appears_on:
+    - entity.ird_note.collection

@@ -1,0 +1,12 @@
+hamro_crusher_weighbridge.console:
+  title: 'Weighbridge console'
+  description: 'Keyboard-first weighbridge capture.'
+  route_name: hamro_crusher_weighbridge.console
+  parent: hamro_crusher_core.admin
+  weight: 40
+
+hamro_crusher_weighbridge.tickets:
+  title: 'Weighbridge tickets'
+  route_name: entity.weighbridge_ticket.collection
+  parent: hamro_crusher_core.admin
+  weight: 41

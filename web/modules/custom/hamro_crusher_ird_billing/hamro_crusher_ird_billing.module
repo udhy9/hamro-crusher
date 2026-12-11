@@ -1,0 +1,75 @@
+<?php
+
+/**
+ * @file
+ * IRD Electronic Billing — immutable ledger hooks and theme.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\hamro_crusher_ird_billing\Entity\IrdAuditLogInterface;
+use Drupal\hamro_crusher_ird_billing\Entity\IrdInvoiceInterface;
+
+/**
+ * Implements hook_theme().
+ */
+function hamro_crusher_ird_billing_theme(): array {
+  return [
+    'ird_invoice_print' => [
+      'variables' => [
+        'invoice' => NULL,
+        'print_label' => 'TAX INVOICE',
+      ],
+      'template' => 'ird-invoice-print',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_entity_presave().
+ */
+function hamro_crusher_ird_billing_entity_presave(EntityInterface $entity): void {
+  // Only guard updates — creates (incl. append-only audit rows) must pass.
+  if ($entity->isNew()) {
+    return;
+  }
+  \Drupal::service('hamro_crusher_ird_billing.ledger_guard')->assertWritable($entity, 'update');
+}
+
+/**
+ * Implements hook_entity_predelete().
+ */
+function hamro_crusher_ird_billing_entity_predelete(EntityInterface $entity): void {
+  \Drupal::service('hamro_crusher_ird_billing.ledger_guard')->assertWritable($entity, 'delete');
+}
+
+/**
+ * Implements hook_user_login() — audit trail for IRD compliance.
+ */
+function hamro_crusher_ird_billing_user_login(AccountInterface $account): void {
+  try {
+    \Drupal::service('hamro_crusher_ird_billing.audit_logger')->log(
+      'login',
+      'user',
+      (string) $account->id(),
+      sprintf('User login uid=%s name=%s', $account->id(), $account->getAccountName()),
+      ['roles' => $account->getRoles()],
+    );
+  }
+  catch (\Throwable $e) {
+    // Avoid blocking login if audit storage is unavailable mid-install.
+    \Drupal::logger('hamro_crusher_ird_billing')->error('Audit login log failed: @m', ['@m' => $e->getMessage()]);
+  }
+}
+
+/**
+ * Implements hook_form_alter() — hide delete on invoices.
+ */
+function hamro_crusher_ird_billing_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+  if (str_starts_with($form_id, 'ird_invoice_')) {
+    unset($form['actions']['delete']);
+  }
+}

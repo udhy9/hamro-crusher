@@ -1,0 +1,15 @@
+services:
+  hamro_crusher_weighbridge.ticket_calculator:
+    class: Drupal\hamro_crusher_weighbridge\Service\TicketCalculator
+    arguments: ['@entity_type.manager']
+
+  hamro_crusher_weighbridge.scale_bridge:
+    class: Drupal\hamro_crusher_weighbridge\Service\ScaleBridge
+    arguments: ['@state', '@logger.factory']
+
+  hamro_crusher_weighbridge.override_subscriber:
+    class: Drupal\hamro_crusher_weighbridge\EventSubscriber\WeightOverrideSubscriber
+    arguments:
+      - '@hamro_crusher_ird_billing.audit_logger'
+      - '@current_user'
+      - '@datetime.time'
