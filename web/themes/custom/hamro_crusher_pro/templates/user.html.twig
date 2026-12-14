@@ -1,0 +1,11 @@
+{% include directory ~ '/templates/hamro-account.html.twig' with { account: hc_account, tab: 'details' } %}
+{% if profile_form %}
+  <div class="hc-account-sheet">{{ profile_form }}</div>
+{% else %}
+  <dl class="hc-account-facts">
+    <div><dt>{{ 'Username'|t }}</dt><dd>{{ hc_account.username }}</dd></div>
+    <div><dt>{{ 'Email'|t }}</dt><dd>{{ hc_account.mail ?: '—' }}</dd></div>
+    <div><dt>{{ 'Mobile'|t }}</dt><dd>{{ hc_account.mobile ?: '—' }}</dd></div>
+    <div><dt>{{ 'Role'|t }}</dt><dd>{{ hc_account.role }}</dd></div>
+  </dl>
+{% endif %}

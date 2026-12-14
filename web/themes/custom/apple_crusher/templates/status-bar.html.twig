@@ -5,7 +5,7 @@
  */
 #}
 <header class="ac-status-bar" role="banner" aria-label="{{ 'Plant status'|t }}">
-  <div class="ac-status-bar__brand">Hamro Crusher</div>
+  <a class="ac-status-bar__brand" href="{{ path('<front>') }}">Hamro Crusher</a>
 
   <div class="ac-status-bar__plant" data-ac-plant-switcher title="{{ 'Plant switcher (Phase 2)'|t }}">
     <span class="ac-status-bar__plant-label">{{ 'Plant'|t }}</span>
@@ -34,5 +34,8 @@
       <span class="ac-pill__dot" aria-hidden="true"></span>
       <span data-ac-pill-label>{{ 'OTA Update'|t }}</span>
     </span>
+    {% if is_admin %}
+      <a class="ac-status-bar__admin" href="{{ path('system.admin') }}">{{ 'Admin'|t }}</a>
+    {% endif %}
   </div>
 </header>

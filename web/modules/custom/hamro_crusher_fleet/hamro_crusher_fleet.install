@@ -1,0 +1,28 @@
+<?php
+
+/**
+ * @file
+ * Install and update hooks for fleet expenses.
+ */
+
+declare(strict_types=1);
+
+use Drupal\hamro_crusher_fleet\Entity\PlantExpense;
+
+/**
+ * Adds pump advance, replaced parts, and payout time.
+ */
+function hamro_crusher_fleet_update_11001(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $installed = \Drupal::service('entity.last_installed_schema.repository')->getLastInstalledFieldStorageDefinitions('plant_expense');
+  $entity_type = \Drupal::entityTypeManager()->getDefinition('plant_expense');
+  $fields = PlantExpense::baseFieldDefinitions($entity_type);
+  foreach (['pump_advance', 'part_name', 'paid_at'] as $name) {
+    if (isset($installed[$name]) || !isset($fields[$name])) {
+      continue;
+    }
+    $fields[$name]->setName($name);
+    $fields[$name]->setTargetEntityTypeId('plant_expense');
+    $manager->installFieldStorageDefinition($name, 'plant_expense', 'hamro_crusher_fleet', $fields[$name]);
+  }
+}

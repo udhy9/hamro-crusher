@@ -67,6 +67,8 @@ class FleetMachinery extends ContentEntityBase implements FleetMachineryInterfac
 
   public const MACHINE_TYPES = [
     'tipper' => 'Tipper',
+    'nissan' => 'Nissan mini-tipper',
+    'tractor' => 'Tractor',
     'excavator' => 'Excavator',
     'loader' => 'Loader',
     'crusher' => 'Crusher',
@@ -103,6 +105,39 @@ class FleetMachinery extends ContentEntityBase implements FleetMachineryInterfac
       ->setDisplayOptions('form', ['type' => 'string_textfield', 'weight' => -10])
       ->setDisplayConfigurable('form', TRUE)
       ->setDisplayConfigurable('view', TRUE);
+
+    $fields['ownership'] = BaseFieldDefinition::create('list_string')
+      ->setLabel(new TranslatableMarkup('Ownership'))
+      ->setRequired(TRUE)
+      ->setDefaultValue('own')
+      ->setSettings(['allowed_values' => [
+        'own' => 'Own vehicle',
+        'hired' => 'Hired (Bhada)',
+      ]])
+      ->setDisplayOptions('form', ['type' => 'options_buttons', 'weight' => -12])
+      ->setDisplayConfigurable('form', TRUE)
+      ->setDisplayConfigurable('view', TRUE);
+
+    $fields['transporter'] = BaseFieldDefinition::create('string')
+      ->setLabel(new TranslatableMarkup('Transporter / owner'))
+      ->setDescription(new TranslatableMarkup('Who is paid when this tipper is hired on bhada.'))
+      ->setSetting('max_length', 128)
+      ->setDisplayOptions('form', ['type' => 'string_textfield', 'weight' => -11])
+      ->setDisplayConfigurable('form', TRUE)
+      ->setDisplayConfigurable('view', TRUE);
+
+    foreach ([
+      'bluebook_expiry' => 'Bluebook expiry',
+      'insurance_expiry' => 'Insurance (Beema) expiry',
+      'permit_expiry' => 'Route permit expiry',
+    ] as $name => $label) {
+      $fields[$name] = BaseFieldDefinition::create('string')
+        ->setLabel(new TranslatableMarkup($label))
+        ->setSetting('max_length', 32)
+        ->setDisplayOptions('form', ['type' => 'string_textfield', 'weight' => 42])
+        ->setDisplayConfigurable('form', TRUE)
+        ->setDisplayConfigurable('view', TRUE);
+    }
 
     $fields['plant'] = BaseFieldDefinition::create('entity_reference')
       ->setLabel(new TranslatableMarkup('Home plant'))

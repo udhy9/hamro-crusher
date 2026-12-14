@@ -7,6 +7,7 @@
 //! Prefers `php -S` with router; falls back to a tiny static mock health
 //! server when PHP is unavailable (dev/CI scaffold).
 
+use std::io::{Read, Write};
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -48,9 +49,40 @@ pub fn find_php() -> Option<PathBuf> {
   which("php")
 }
 
-fn which(bin: &str) -> Option<PathBuf> {
-  let path = std::env::var_os("PATH")?;
-  for dir in std::env::split_paths(&path) {
+/// Resolve a binary. A Finder-launched .app only inherits `/usr/bin:/bin`,
+/// so Homebrew (`/opt/homebrew/bin`) and `/usr/local/bin` are searched too.
+pub(crate) fn which(bin: &str) -> Option<PathBuf> {
+  let mut dirs = Vec::new();
+  if let Some(path) = std::env::var_os("PATH") {
+    dirs.extend(std::env::split_paths(&path));
+  }
+  for dir in [
+    "/opt/homebrew/bin",
+    "/opt/homebrew/sbin",
+    "/usr/local/bin",
+    "/usr/bin",
+    "/bin",
+  ] {
+    dirs.push(PathBuf::from(dir));
+  }
+  if let Some(home) = std::env::var_os("HOME") {
+    let home = PathBuf::from(home);
+    dirs.push(home.join(".local/bin"));
+    dirs.push(home.join(".homebrew/bin"));
+  }
+  for opt in ["/opt/homebrew/opt", "/usr/local/opt"] {
+    if let Ok(entries) = std::fs::read_dir(opt) {
+      for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name == "php" || name.starts_with("php@") {
+          dirs.push(entry.path().join("bin"));
+        }
+      }
+    }
+  }
+
+  for dir in dirs {
     let candidate = dir.join(bin);
     if candidate.is_file() {
       return Some(candidate);
@@ -76,6 +108,12 @@ pub fn start_http_runtime(
   let bind = format!("0.0.0.0:{HTTP_PORT}");
 
   if let Some(php) = find_php() {
+    if !web_root.is_dir() {
+      return Err(format!(
+        "Drupal web directory not found at {}",
+        web_root.display()
+      ));
+    }
     let router = web_root.join(".crusher-router.php");
     ensure_router(&router, web_root)?;
 
@@ -91,7 +129,7 @@ pub fn start_http_runtime(
       .env("CRUSHER_PRIVATE", &app_paths.data_dir)
       .current_dir(web_root)
       .stdout(Stdio::null())
-      .stderr(Stdio::null());
+      .stderr(php_log(app_paths));
 
     let child = cmd
       .spawn()
@@ -101,27 +139,38 @@ pub fn start_http_runtime(
     return Ok(format!("php:{bind}"));
   }
 
-  warn!("PHP not found — starting mock health server for scaffold/dev");
+  warn!("PHP not found — starting in-process mock health server");
   start_mock_server(handles, app_paths)?;
   Ok(format!("mock:{bind}"))
 }
 
 fn ensure_router(router: &Path, web_root: &Path) -> Result<(), String> {
-  if router.exists() {
-    return Ok(());
-  }
   let contents = r#"<?php
 // Hamro Crusher desktop router for PHP built-in server.
-$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+// SCRIPT_FILENAME must be index.php so Symfony Runtime loads Drupal,
+// not this router (php -S points SCRIPT_FILENAME at the router script).
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
 if ($path === '/health' || $path === '/health/') {
   require __DIR__ . '/health.php';
   return true;
 }
-$file = __DIR__ . $path;
-if ($path !== '/' && is_file($file)) {
+if ($path !== '/' && is_file(__DIR__ . $path)) {
   return false;
 }
-require_once __DIR__ . '/index.php';
+$index = __DIR__ . '/index.php';
+if (!is_file($index)) {
+  header('Content-Type: text/html; charset=utf-8');
+  echo '<!doctype html><html><body style="font-family:system-ui;background:#F5F5F7;color:#1d1d1f;padding:2rem">';
+  echo '<h1>Hamro Crusher Management System</h1>';
+  echo '<p>PHP is running. Drupal core is not in this copy of the app yet.</p>';
+  echo '<p>From the project directory run <code>composer install</code>, then rebuild the desktop app.</p>';
+  echo '<p><a href="/health">/health</a></p></body></html>';
+  return true;
+}
+$_SERVER['SCRIPT_FILENAME'] = $index;
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+require $index;
 "#;
   // Also write a standalone health.php fallback when Drupal bootstrap unavailable.
   let health = web_root.join("health.php");
@@ -141,53 +190,86 @@ echo json_encode([
 ], JSON_UNESCAPED_SLASHES);
 "#,
     )
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| format!("could not write {}: {e}", health.display()))?;
   }
-  std::fs::write(router, contents).map_err(|e| e.to_string())
+  std::fs::write(router, contents)
+    .map_err(|e| format!("could not write {}: {e}", router.display()))
+}
+
+fn php_log(app_paths: &AppPaths) -> Stdio {
+  std::fs::OpenOptions::new()
+    .create(true)
+    .append(true)
+    .open(app_paths.logs_dir.join("php-server.log"))
+    .map(Stdio::from)
+    .unwrap_or(Stdio::null())
 }
 
 fn start_mock_server(handles: &RuntimeHandles, app_paths: &AppPaths) -> Result<(), String> {
-  // Tiny Python/Node-free mock: use a short shell+php alternative via Rust TCP.
-  // Spawn a background tokio task from main instead — here we use `nc`-less
-  // approach: write a node script if node exists.
-  if let Some(node) = which("node") {
-    let script = app_paths.logs_dir.join("mock-http-server.mjs");
-    let body = format!(
-      r#"
-import http from 'node:http';
-const sqlite = {sqlite};
-const server = http.createServer((req, res) => {{
-  if (req.url === '/health' || req.url === '/health/') {{
-    res.writeHead(200, {{ 'Content-Type': 'application/json' }});
-    res.end(JSON.stringify({{
-      ok: true,
-      service: 'hamro_crusher',
-      version: '0.3.0-mock',
-      sqlite,
-      mode: 'mock-node',
-      time: new Date().toISOString(),
-    }}));
-    return;
-  }}
-  res.writeHead(200, {{ 'Content-Type': 'text/html; charset=utf-8' }});
-  res.end('<!doctype html><html><body style="font-family:system-ui;background:#F5F5F7;padding:2rem"><h1>Hamro Crusher (mock)</h1><p>PHP not bundled in this environment. <a href="/health">/health</a></p></body></html>');
-}});
-server.listen(8899, '0.0.0.0', () => console.log('mock http on 0.0.0.0:8899'));
-"#,
-      sqlite = serde_json::to_string(&app_paths.sqlite_path.display().to_string()).unwrap()
-    );
-    std::fs::write(&script, body).map_err(|e| e.to_string())?;
-    let child = Command::new(node)
-      .arg(&script)
-      .stdout(Stdio::null())
-      .stderr(Stdio::null())
-      .spawn()
-      .map_err(|e| format!("mock server spawn failed: {e}"))?;
-    *handles.mock.lock().map_err(|e| e.to_string())? = Some(child);
-    return Ok(());
-  }
-  Err("neither PHP nor Node available to serve :8899".into())
+  let _ = handles;
+  let sqlite = app_paths.sqlite_path.display().to_string();
+  let listener = std::net::TcpListener::bind(("0.0.0.0", HTTP_PORT))
+    .map_err(|e| format!("could not listen on :{HTTP_PORT}: {e}"))?;
+  std::thread::Builder::new()
+    .name("crusher-mock-http".into())
+    .spawn(move || mock_http_loop(listener, sqlite))
+    .map_err(|e| format!("mock server thread failed: {e}"))?;
+  info!("in-process mock HTTP server on 0.0.0.0:{HTTP_PORT}");
+  Ok(())
 }
+
+fn mock_http_loop(listener: std::net::TcpListener, sqlite: String) {
+  for conn in listener.incoming() {
+    let Ok(mut stream) = conn else { continue };
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let mut buf = [0u8; 2048];
+    let Ok(n) = stream.read(&mut buf) else { continue };
+    if n == 0 {
+      continue;
+    }
+    let req = String::from_utf8_lossy(&buf[..n]);
+    let path = req
+      .split_whitespace()
+      .nth(1)
+      .unwrap_or("/")
+      .split('?')
+      .next()
+      .unwrap_or("/");
+    let (ctype, body) = if path == "/health" || path == "/health/" {
+      let sqlite_json = serde_json::to_string(&sqlite).unwrap_or_else(|_| "\"\"".into());
+      (
+        "application/json",
+        format!(
+          r#"{{"ok":true,"service":"hamro_crusher","version":"0.3.0-mock","sqlite":{sqlite_json},"mode":"mock"}}"#
+        ),
+      )
+    } else {
+      (
+        "text/html; charset=utf-8",
+        MOCK_PAGE.to_string(),
+      )
+    };
+    let resp = format!(
+      "HTTP/1.1 200 OK\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+      body.len()
+    );
+    let _ = stream.write_all(resp.as_bytes());
+  }
+}
+
+const MOCK_PAGE: &str = r#"<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Hamro Crusher Management System</title>
+</head>
+<body style="font-family:system-ui;background:#F5F5F7;color:#1d1d1f;padding:2rem">
+  <h1>Hamro Crusher Management System</h1>
+  <p>The local server is up, but PHP is not installed, so Drupal is not running.</p>
+  <p>Install PHP 8.3, then quit and reopen the app. Health check: <a href="/health">/health</a></p>
+</body>
+</html>
+"#;
 
 pub async fn wait_for_health(timeout: Duration) -> Result<HealthPayload, String> {
   let client = reqwest::Client::builder()

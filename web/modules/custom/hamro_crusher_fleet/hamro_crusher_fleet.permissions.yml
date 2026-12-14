@@ -1,0 +1,7 @@
+administer plant expense:
+  title: 'Administer plant expenses'
+  restrict access: true
+create plant expense:
+  title: 'Record fuel, servicing, salary, and plant expenses'
+view plant expense:
+  title: 'View fleet and plant expenses'

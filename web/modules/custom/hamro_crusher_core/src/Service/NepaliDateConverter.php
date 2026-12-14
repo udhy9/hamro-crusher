@@ -270,6 +270,14 @@ final class NepaliDateConverter {
    *
    * FY starts Shrawan (month 4). Dates in Baishakh–Ashadh belong to prior FY.
    */
+  public function daysInMonth(int $year, int $month): int {
+    $row = self::BS_DAYS_IN_MONTH[$year] ?? NULL;
+    if ($row === NULL || $month < 1 || $month > 12) {
+      return 30;
+    }
+    return $row[$month - 1];
+  }
+
   public function fiscalYearLabelFromBs(int $bsYear, int $bsMonth): string {
     if ($bsMonth >= 4) {
       $start = $bsYear;
@@ -320,6 +328,26 @@ final class NepaliDateConverter {
    *
    * @return array{ad: string, ad_timestamp: int, bs: array{year: int, month: int, day: int, month_name: string, formatted: string}, fiscal_year: string}
    */
+  /**
+   * Month lengths the browser calendar needs to draw Bikram Sambat.
+   *
+   * @return array{epoch: string, months: list<string>, days: array<string, list<int>>}
+   */
+  public function calendarPayload(): array {
+    $days = [];
+    foreach (self::BS_DAYS_IN_MONTH as $year => $months) {
+      if ($year < 2000 || $year > 2090) {
+        continue;
+      }
+      $days[(string) $year] = array_values($months);
+    }
+    return [
+      'epoch' => self::AD_EPOCH,
+      'months' => array_values(self::BS_MONTHS),
+      'days' => $days,
+    ];
+  }
+
   public function now(): array {
     $ad = (new \DateTimeImmutable('@' . $this->time->getRequestTime()))
       ->setTimezone(new \DateTimeZone('Asia/Kathmandu'));
@@ -329,7 +357,7 @@ final class NepaliDateConverter {
   /**
    * Format NPR with Indian/Nepali grouping: रू 1,25,000.00
    */
-  public function formatNpr(float|int|string $amount, bool withSymbol = TRUE): string {
+  public function formatNpr(float|int|string $amount, bool $withSymbol = TRUE): string {
     $value = round((float) $amount, 2);
     $negative = $value < 0;
     $value = abs($value);

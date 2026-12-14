@@ -1,0 +1,7 @@
+administer trade entry:
+  title: 'Administer purchase and sale entries'
+  restrict access: true
+create trade entry:
+  title: 'Create purchase and sale entries'
+view trade entry:
+  title: 'View purchase and sale entries'

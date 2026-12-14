@@ -126,7 +126,7 @@ final class RegisterExportService {
     rewind($fh);
     $csv = stream_get_contents($fh) ?: '';
     fclose($fh);
-    return $csv;
+    return "\xEF\xBB\xBF" . $csv;
   }
 
 }

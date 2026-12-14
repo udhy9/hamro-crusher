@@ -14,6 +14,7 @@ use Drupal\Core\Datetime\DrupalDateTime;
  */
 function apple_crusher_preprocess_page(array &$variables): void {
   $variables['plant_name'] = t('Default Yard');
+  $variables['is_admin'] = \Drupal::currentUser()->hasPermission('access administration pages');
 
   // AD clock seed; JS keeps it live. BS string filled when crusher_core is on.
   $now = new DrupalDateTime('now', new \DateTimeZone('Asia/Kathmandu'));

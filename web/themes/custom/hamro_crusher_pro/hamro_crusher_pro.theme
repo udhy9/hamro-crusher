@@ -1,0 +1,243 @@
+<?php
+
+/**
+ * @file
+ * Theme hooks for the executive depot shell.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Url;
+use Drupal\user\UserInterface;
+
+/**
+ * Implements hook_theme().
+ */
+function hamro_crusher_pro_theme(): array {
+  return [
+    'hamro_dashboard' => [
+      'variables' => [
+        'date' => [],
+        'kpis' => [],
+        'months' => [],
+        'donut' => [],
+        'ledger' => [],
+        'calendar' => [],
+        'stock' => [],
+        'fleet' => [],
+        'cash' => [],
+        'movement' => [],
+        'dues' => [],
+        'filters' => [],
+        'alerts' => [],
+      ],
+      'template' => 'hamro-dashboard',
+    ],
+    'hamro_account' => [
+      'variables' => [
+        'account' => [],
+        'tab' => 'details',
+      ],
+      'template' => 'hamro-account',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_preprocess_page().
+ */
+function hamro_crusher_pro_preprocess_page(array &$variables): void {
+  $now = \Drupal::service('hamro_crusher_core.nepali_date_converter')->now();
+  $variables['hc_date'] = $now;
+  $variables['hc_path'] = \Drupal::request()->getPathInfo();
+  $account = \Drupal::currentUser();
+  $variables['hc_user'] = $account->isAuthenticated() ? $account->getDisplayName() : 'Sign in';
+  $variables['hc_logged_in'] = $account->isAuthenticated();
+  $variables['hc_uid'] = (int) $account->id();
+  $variables['hc_role'] = 'Staff';
+  $variables['hc_logout'] = Url::fromRoute('user.logout')->toString();
+  if ($account->isAuthenticated()) {
+    $letters = strtoupper(substr((string) preg_replace('/[^A-Za-z]/', '', $account->getDisplayName()), 0, 2));
+    $variables['hc_initials'] = $letters !== '' ? $letters : 'AD';
+    $variables['hc_role'] = ((int) $account->id() === 1 || in_array('administrator', $account->getRoles(), TRUE))
+      ? 'Plant Owner / Admin'
+      : 'Staff';
+  }
+  $variables['hc_alerts'] = [];
+  if ($account->isAuthenticated() && \Drupal::hasService('hamro_crusher_core.alerts')) {
+    $variables['hc_alerts'] = \Drupal::service('hamro_crusher_core.alerts')->active();
+  }
+}
+
+/**
+ * Implements hook_preprocess_html().
+ */
+/**
+ * Drops the core droplet so the Hamro Crusher mark is the only tab icon.
+ */
+function hamro_crusher_pro_page_attachments_alter(array &$attachments): void {
+  if (empty($attachments['#attached']['html_head_link'])) {
+    return;
+  }
+  foreach ($attachments['#attached']['html_head_link'] as $delta => $link) {
+    $rel = (string) ($link[0]['rel'] ?? '');
+    if (in_array($rel, ['icon', 'shortcut icon', 'apple-touch-icon'], TRUE)) {
+      unset($attachments['#attached']['html_head_link'][$delta]);
+    }
+  }
+}
+
+function hamro_crusher_pro_preprocess_html(array &$variables): void {
+  $variables['html_attributes']->setAttribute('lang', 'en');
+  $layout = (string) (\Drupal::config('hamro_crusher.settings')->get('default_layout') ?: 'vertical');
+  if (!in_array($layout, ['vertical', 'horizontal'], TRUE)) {
+    $layout = 'vertical';
+  }
+  $variables['html_attributes']->setAttribute('data-layout', $layout);
+  $calendar = (string) (\Drupal::config('hamro_crusher.settings')->get('calendar') ?: 'bs');
+  if (\Drupal::currentUser()->isAuthenticated()) {
+    $stored = \Drupal::service('user.data')->get('hamro_crusher_core', (int) \Drupal::currentUser()->id(), 'ui_calendar');
+    if ($stored === 'ad' || $stored === 'bs') {
+      $calendar = $stored;
+    }
+  }
+  $variables['html_attributes']->setAttribute('data-calendar', $calendar === 'ad' ? 'ad' : 'bs');
+  $route = (string) \Drupal::routeMatch()->getRouteName();
+  if ($route === 'hamro_crusher_weighbridge.console') {
+    $attributes = $variables['attributes'] ?? [];
+    if (is_object($attributes) && method_exists($attributes, 'addClass')) {
+      $attributes->addClass('hc-weighbridge-page');
+    }
+    else {
+      $variables['attributes']['class'][] = 'hc-weighbridge-page';
+    }
+  }
+  if (in_array($route, ['entity.user.canonical', 'entity.user.edit_form', 'hamro_crusher_core.account_password', 'hamro_crusher_core.account_preferences'], TRUE)) {
+    $attributes = $variables['attributes'] ?? [];
+    if (is_object($attributes) && method_exists($attributes, 'addClass')) {
+      $attributes->addClass('hc-account-page');
+    }
+    else {
+      $variables['attributes']['class'][] = 'hc-account-page';
+    }
+  }
+}
+
+/**
+ * Implements hook_preprocess_user().
+ */
+function hamro_crusher_pro_preprocess_user(array &$variables): void {
+  $user = $variables['user'] ?? NULL;
+  if ($user instanceof UserInterface) {
+    $variables['hc_account'] = hamro_crusher_pro_account($user);
+    if ((int) \Drupal::currentUser()->id() === (int) $user->id() || \Drupal::currentUser()->id() == 1) {
+      $variables['profile_form'] = \Drupal::formBuilder()->getForm(\Drupal\hamro_crusher_core\Form\AccountProfileForm::class, $user);
+    }
+  }
+}
+
+/**
+ * Implements hook_preprocess_radios().
+ */
+function hamro_crusher_pro_preprocess_radios(array &$variables): void {
+  $id = (string) ($variables['element']['#id'] ?? '');
+  if ($id !== 'edit-default-layout') {
+    $variables['attributes']['class'][] = 'hc-pills';
+  }
+}
+
+/**
+ * Implements hook_preprocess_breadcrumb().
+ */
+function hamro_crusher_pro_preprocess_breadcrumb(array &$variables): void {
+  $variables['breadcrumb'] = [];
+}
+
+/**
+ * Implements hook_preprocess_table().
+ */
+function hamro_crusher_pro_preprocess_table(array &$variables): void {
+  $route = \Drupal::routeMatch()->getRouteName();
+  $variables['hc_card'] = !in_array($route, [
+    'hamro_crusher_core.dashboard',
+    'hamro_crusher_core.home',
+  ], TRUE);
+  $variables['attributes']['class'][] = 'hc-table';
+}
+
+/**
+ * Implements hook_form_alter().
+ */
+function hamro_crusher_pro_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+  $form['#attributes']['class'][] = 'hc-form';
+  if (isset($form['ownership']['widget'])) {
+    $form['ownership']['widget']['#attributes']['class'][] = 'hc-segment';
+    $current = $form['ownership']['widget']['#default_value'] ?? '';
+    if ($current === '' || $current === NULL || $current === '_none') {
+      $form['ownership']['widget']['#default_value'] = 'own';
+    }
+  }
+  foreach (['bluebook_expiry', 'insurance_expiry', 'permit_expiry'] as $name) {
+    if (isset($form[$name]['widget'][0]['value'])) {
+      $form[$name]['widget'][0]['value']['#type'] = 'date';
+    }
+  }
+  if ($form_id === 'hamro_crusher_settings' || !isset($form['actions']['submit'])) {
+    return;
+  }
+  if (in_array($form_id, ['hamro_crusher_handover', 'hamro_crusher_bhada_payment'], TRUE)) {
+    return;
+  }
+  $current = \Drupal::request()->getPathInfo();
+  $target = Url::fromUserInput('/dashboard');
+  $referer = (string) \Drupal::request()->headers->get('referer');
+  $host = \Drupal::request()->getSchemeAndHttpHost();
+  if ($referer !== '' && str_starts_with($referer, $host)) {
+    $path = parse_url($referer, PHP_URL_PATH) ?: '';
+    if ($path !== '' && $path !== $current && str_starts_with($path, '/')) {
+      $target = Url::fromUserInput($path);
+    }
+  }
+  if ($form_id === 'user_form') {
+    $user = $form_state->getFormObject()->getEntity();
+    if ($user instanceof UserInterface) {
+      $account = hamro_crusher_pro_account($user);
+      $form['hc_header'] = [
+        '#theme' => 'hamro_account',
+        '#account' => $account,
+        '#tab' => 'password',
+        '#weight' => -100,
+      ];
+      $form['#attributes']['class'][] = 'hc-account-form';
+      $form['account']['#open'] = TRUE;
+      if (isset($form['actions']['submit'])) {
+        $form['actions']['submit']['#value'] = t('Save changes');
+      }
+      $form['preferences'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['hc-prefs'], 'id' => 'hc-prefs'],
+        '#weight' => 50,
+        'label' => [
+          '#markup' => '<h2 data-i18n="account.prefs">Preferences</h2><p>Language, appearance, and the BS/AD calendar follow the switches in the header.</p>',
+        ],
+      ];
+    }
+  }
+  $form['actions']['cancel'] = [
+    '#type' => 'link',
+    '#title' => t('Cancel'),
+    '#url' => $target,
+    '#attributes' => ['class' => ['button', 'hc-cancel']],
+    '#weight' => 20,
+  ];
+}
+
+/**
+ * Profile facts shared by the header menu and the account card.
+ *
+ * @return array<string, mixed>
+ */
+function hamro_crusher_pro_account(UserInterface $user): array {
+  return hamro_crusher_core_account($user);
+}

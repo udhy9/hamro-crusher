@@ -1,0 +1,94 @@
+<?php
+
+/**
+ * @file
+ * Install and update hooks for purchase and sale entries.
+ */
+
+declare(strict_types=1);
+
+use Drupal\hamro_crusher_trade\Entity\TradeEntry;
+
+/**
+ * Adds site, cheque, and driver peski fields on trade lines.
+ */
+function hamro_crusher_trade_update_11001(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $installed = \Drupal::service('entity.last_installed_schema.repository')->getLastInstalledFieldStorageDefinitions('trade_entry');
+  $entity_type = \Drupal::entityTypeManager()->getDefinition('trade_entry');
+  $fields = TradeEntry::baseFieldDefinitions($entity_type);
+  foreach (['site_name', 'payment_mode', 'cheque_no', 'cheque_status', 'driver_peski', 'driver_expense'] as $name) {
+    if (isset($installed[$name]) || !isset($fields[$name])) {
+      continue;
+    }
+    $fields[$name]->setName($name);
+    $fields[$name]->setTargetEntityTypeId('trade_entry');
+    $manager->installFieldStorageDefinition($name, 'trade_entry', 'hamro_crusher_trade', $fields[$name]);
+  }
+}
+
+/**
+ * Adds the cheque due date used by the register and owner alerts.
+ */
+function hamro_crusher_trade_update_11002(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $installed = \Drupal::service('entity.last_installed_schema.repository')->getLastInstalledFieldStorageDefinitions('trade_entry');
+  if (isset($installed['cheque_due'])) {
+    return;
+  }
+  $entity_type = \Drupal::entityTypeManager()->getDefinition('trade_entry');
+  $fields = TradeEntry::baseFieldDefinitions($entity_type);
+  $fields['cheque_due']->setName('cheque_due');
+  $fields['cheque_due']->setTargetEntityTypeId('trade_entry');
+  $manager->installFieldStorageDefinition('cheque_due', 'trade_entry', 'hamro_crusher_trade', $fields['cheque_due']);
+}
+
+/**
+ * Stores the received amount, channel, and remaining due on a trade line.
+ */
+function hamro_crusher_trade_update_11003(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $installed = \Drupal::service('entity.last_installed_schema.repository')->getLastInstalledFieldStorageDefinitions('trade_entry');
+  $entity_type = \Drupal::entityTypeManager()->getDefinition('trade_entry');
+  $fields = TradeEntry::baseFieldDefinitions($entity_type);
+  foreach (['received_amount', 'received_via', 'remaining_due'] as $name) {
+    if (isset($installed[$name]) || !isset($fields[$name])) {
+      continue;
+    }
+    $fields[$name]->setName($name);
+    $fields[$name]->setTargetEntityTypeId('trade_entry');
+    $manager->installFieldStorageDefinition($name, 'trade_entry', 'hamro_crusher_trade', $fields[$name]);
+  }
+}
+
+/**
+ * Stores hired-tipper freight on a purchase or sale line.
+ */
+function hamro_crusher_trade_update_11004(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $installed = \Drupal::service('entity.last_installed_schema.repository')->getLastInstalledFieldStorageDefinitions('trade_entry');
+  if (isset($installed['freight_npr'])) {
+    return;
+  }
+  $entity_type = \Drupal::entityTypeManager()->getDefinition('trade_entry');
+  $fields = TradeEntry::baseFieldDefinitions($entity_type);
+  $fields['freight_npr']->setName('freight_npr');
+  $fields['freight_npr']->setTargetEntityTypeId('trade_entry');
+  $manager->installFieldStorageDefinition('freight_npr', 'trade_entry', 'hamro_crusher_trade', $fields['freight_npr']);
+}
+
+/**
+ * Links a credit or debit note back to the original bill.
+ */
+function hamro_crusher_trade_update_11005(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $installed = \Drupal::service('entity.last_installed_schema.repository')->getLastInstalledFieldStorageDefinitions('trade_entry');
+  if (isset($installed['source_ref'])) {
+    return;
+  }
+  $entity_type = \Drupal::entityTypeManager()->getDefinition('trade_entry');
+  $fields = TradeEntry::baseFieldDefinitions($entity_type);
+  $fields['source_ref']->setName('source_ref');
+  $fields['source_ref']->setTargetEntityTypeId('trade_entry');
+  $manager->installFieldStorageDefinition('source_ref', 'trade_entry', 'hamro_crusher_trade', $fields['source_ref']);
+}

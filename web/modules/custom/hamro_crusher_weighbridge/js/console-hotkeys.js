@@ -17,7 +17,14 @@
       targetInput.dispatchEvent(new Event('change', { bubbles: true }));
       const status = document.querySelector('[data-wb-scale-status]');
       if (status) {
-        status.textContent = 'Scale ' + window.__crusherLastScaleKg + ' kg';
+        const label = status.querySelector('[data-wb-scale-label]');
+        const text = 'Scale ' + window.__crusherLastScaleKg + ' kg';
+        if (label) {
+          label.textContent = text;
+        }
+        else {
+          status.textContent = text;
+        }
         status.dataset.state = 'ready';
       }
       return;
@@ -46,7 +53,14 @@
         }
         const status = document.querySelector('[data-wb-scale-status]');
         if (status) {
-          status.textContent = body.message || (ok ? 'Captured' : 'Scale idle');
+          const label = status.querySelector('[data-wb-scale-label]');
+          const text = body.message || (ok ? 'Captured' : 'Scale idle');
+          if (label) {
+            label.textContent = text;
+          }
+          else {
+            status.textContent = text;
+          }
           status.dataset.state = ok ? 'ready' : 'alert';
         }
         window.dispatchEvent(
@@ -58,7 +72,13 @@
       .catch(() => {
         const status = document.querySelector('[data-wb-scale-status]');
         if (status) {
-          status.textContent = 'Scale capture failed';
+          const label = status.querySelector('[data-wb-scale-label]');
+          if (label) {
+            label.textContent = 'Scale capture failed';
+          }
+          else {
+            status.textContent = 'Scale capture failed';
+          }
           status.dataset.state = 'offline';
         }
       });

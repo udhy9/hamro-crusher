@@ -41,7 +41,14 @@ fn ensure_app_data(state: State<'_, AppState>) -> Result<PathsDto, String> {
 
 #[tauri::command]
 async fn start_runtime(app: AppHandle, state: State<'_, AppState>) -> Result<String, String> {
-  let web = resolve_web_root();
+  let resource_dir = app.path().resource_dir().ok();
+  let web = resolve_web_root(resource_dir.as_deref());
+  if !web.is_dir() {
+    return Err(format!(
+      "Drupal web directory not found ({})",
+      web.display()
+    ));
+  }
   info!(root = %web.display(), "web root");
   let mode = server::start_http_runtime(&state.runtime, &web, &state.paths)?;
 
@@ -55,13 +62,14 @@ async fn start_runtime(app: AppHandle, state: State<'_, AppState>) -> Result<Str
 
   // Silent OTA check on startup.
   let paths = state.paths.clone();
+  let app_for_ota = app.clone();
   tauri::async_runtime::spawn(async move {
     match ota::check_for_update(true).await {
       Ok(check) => {
         let _ = ota::write_update_pill(&paths, &check);
-        let _ = app.emit("crusher://ota-status", &check);
+        let _ = app_for_ota.emit("crusher://ota-status", &check);
         if check.update_available {
-          let _ = app.emit(
+          let _ = app_for_ota.emit(
             "crusher://runtime-log",
             format!("Update available: {}", check.latest.unwrap_or_default()),
           );

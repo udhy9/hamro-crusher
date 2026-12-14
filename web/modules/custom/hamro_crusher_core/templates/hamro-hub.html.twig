@@ -1,0 +1,37 @@
+<div class="hc-bento-grid">
+  {% for card in cards %}
+    <article class="hc-bento">
+      {% if card.add %}
+        <a class="hc-add" href="{{ card.add }}">+ Add</a>
+      {% endif %}
+      <a class="hc-bento-body" href="{{ card.url }}">
+        <span class="hc-icon hc-icon-{{ card.icon }}" aria-hidden="true">
+          {% if card.icon == 'fleet' %}
+            <svg viewBox="0 0 24 24"><path d="M3 15h13l3-5h2v5h1"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+          {% elseif card.icon == 'material' %}
+            <svg viewBox="0 0 24 24"><path d="M4 16l8-10 8 10H4z"/><path d="M8 16l4 4 4-4"/></svg>
+          {% elseif card.icon == 'party' %}
+            <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c1-3 3.5-4.5 6-4.5S14 16 15 19"/><circle cx="17" cy="9" r="2"/><path d="M16 14.5c2.2.3 3.8 1.6 4.5 4"/></svg>
+          {% elseif card.icon == 'scale' %}
+            <svg viewBox="0 0 24 24"><path d="M12 4v16M5 8h14M7 8l-3 6h6L7 8zm10 0l-3 6h6l-3-6z"/></svg>
+          {% elseif card.icon == 'ticket' %}
+            <svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8z"/></svg>
+          {% elseif card.icon == 'production' %}
+            <svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V10l5 3V8l5 3V6l4 2v12"/></svg>
+          {% elseif card.icon == 'ird' %}
+            <svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6V3z"/><path d="M9 11h6M9 15h6"/></svg>
+          {% elseif card.icon == 'ota' %}
+            <svg viewBox="0 0 24 24"><path d="M12 4v10M8 8l4-4 4 4M5 20h14"/></svg>
+          {% else %}
+            <svg viewBox="0 0 24 24"><path d="M4 20V10l8-6 8 6v10H4z"/><path d="M10 20v-6h4v6"/></svg>
+          {% endif %}
+        </span>
+        <h2>{{ card.title }} <small>{{ card.ne }}</small></h2>
+        {% if card.count is not null %}
+          <em class="hc-count">{{ card.count }} {{ card.count_label }}</em>
+        {% endif %}
+        <p>{{ card.description }}</p>
+      </a>
+    </article>
+  {% endfor %}
+</div>

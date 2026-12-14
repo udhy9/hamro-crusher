@@ -1,0 +1,75 @@
+<?php
+
+/**
+ * @file
+ * Install and update hooks for Hamro Crusher core.
+ */
+
+declare(strict_types=1);
+
+use Drupal\hamro_crusher_core\Entity\MaterialItem;
+
+/**
+ * Adds Nepali catalog fields on material items.
+ */
+function hamro_crusher_core_update_11001(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $entity_type = \Drupal::entityTypeManager()->getDefinition('material_item');
+  $fields = MaterialItem::baseFieldDefinitions($entity_type);
+  foreach (['name_ne', 'origin', 'size_grade', 'billing_mode'] as $name) {
+    if ($manager->getFieldStorageDefinition($name, 'material_item') || !isset($fields[$name])) {
+      continue;
+    }
+    $fields[$name]->setName($name);
+    $fields[$name]->setTargetEntityTypeId('material_item');
+    $manager->installFieldStorageDefinition($name, 'material_item', 'hamro_crusher_core', $fields[$name]);
+  }
+}
+
+/**
+ * Creates the plant settings config used by the layout preference.
+ */
+function hamro_crusher_core_update_11002(): void {
+  $config = \Drupal::configFactory()->getEditable('hamro_crusher.settings');
+  if ($config->get('default_layout')) {
+    return;
+  }
+  $config->setData([
+    'default_layout' => 'vertical',
+    'weighbridge' => [
+      'com_port' => '',
+      'paper' => '80mm',
+    ],
+    'ird' => [
+      'vat_rate' => 13,
+      'fiscal_year' => '',
+    ],
+  ])->save();
+}
+
+/**
+ * Adds hired-vehicle ownership and document expiry dates.
+ */
+function hamro_crusher_core_update_11003(): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $installed = \Drupal::service('entity.last_installed_schema.repository')->getLastInstalledFieldStorageDefinitions('fleet_machinery');
+  $entity_type = \Drupal::entityTypeManager()->getDefinition('fleet_machinery');
+  $fields = \Drupal\hamro_crusher_core\Entity\FleetMachinery::baseFieldDefinitions($entity_type);
+  foreach (['ownership', 'transporter', 'bluebook_expiry', 'insurance_expiry', 'permit_expiry'] as $name) {
+    if (isset($installed[$name]) || !isset($fields[$name])) {
+      continue;
+    }
+    $fields[$name]->setName($name);
+    $fields[$name]->setTargetEntityTypeId('fleet_machinery');
+    $manager->installFieldStorageDefinition($name, 'fleet_machinery', 'hamro_crusher_core', $fields[$name]);
+  }
+  $display = \Drupal::entityTypeManager()->getStorage('entity_form_display')->load('fleet_machinery.fleet_machinery.default');
+  if ($display) {
+    $display->setComponent('ownership', ['type' => 'options_buttons', 'weight' => -12]);
+    $display->setComponent('transporter', ['type' => 'string_textfield', 'weight' => -11]);
+    $display->setComponent('bluebook_expiry', ['type' => 'string_textfield', 'weight' => 42]);
+    $display->setComponent('insurance_expiry', ['type' => 'string_textfield', 'weight' => 43]);
+    $display->setComponent('permit_expiry', ['type' => 'string_textfield', 'weight' => 44]);
+    $display->save();
+  }
+}

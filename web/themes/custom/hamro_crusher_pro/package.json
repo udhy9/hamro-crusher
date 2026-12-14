@@ -1,0 +1,7 @@
+{
+  "name": "hamro-crusher-pro",
+  "private": true,
+  "scripts": {
+    "build": "node -e \"process.stdout.write('hamro_crusher_pro assets are already built\\n')\""
+  }
+}

@@ -1,0 +1,230 @@
+{% set clients_ring = min(100, kpis.clients * 20) %}
+{% set challan_ring = min(100, kpis.challans * 12) %}
+{% set invoice_ring = min(100, kpis.invoices * 25) %}
+<div class="hc-dash">
+  <nav class="hc-filters hc-datebar" aria-label="{{ 'Dashboard filters'|t }}">
+    <div class="hc-preset-tray">
+      <a class="hc-filter {{ filters.range == 'today' ? 'is-active' }}" href="/dashboard?range=today&amp;pay={{ filters.pay }}" data-i18n="filter.today">Today</a>
+      <a class="hc-filter {{ filters.range == '5' ? 'is-active' }}" href="/dashboard?range=5&amp;pay={{ filters.pay }}" data-i18n="filter.5">Last 5 days</a>
+      <a class="hc-filter {{ filters.range == '10' ? 'is-active' }}" href="/dashboard?range=10&amp;pay={{ filters.pay }}" data-i18n="filter.10">Last 10 days</a>
+      <a class="hc-filter {{ filters.range == 'month' ? 'is-active' }}" href="/dashboard?range=month&amp;pay={{ filters.pay }}" data-i18n="filter.month">This Nepali month</a>
+    </div>
+    <form class="hc-range hc-datebar-form" method="get" action="/dashboard">
+      <input type="hidden" name="range" value="custom">
+      <input type="hidden" name="pay" value="{{ filters.pay }}">
+      <label><span data-i18n="filter.from">From</span><input type="date" name="from" value="{{ filters.from_iso }}" data-range-start aria-label="{{ 'From'|t }}"></label>
+      <label><span data-i18n="filter.to">To</span><input type="date" name="to" value="{{ filters.to_iso }}" data-range-end aria-label="{{ 'To'|t }}"></label>
+      <button type="submit" class="hc-btn-solid" data-i18n="filter.view">Filter view</button>
+    </form>
+    <div class="hc-export">
+      <button type="button" class="hc-filter" data-export-toggle data-i18n="export.reports">Export Reports</button>
+      <div class="hc-export-menu" hidden>
+        <button type="button" data-export-print data-i18n="export.print">Print</button>
+        <button type="button" data-export-csv data-i18n="export.csv">Download CSV</button>
+      </div>
+    </div>
+    <div class="hc-filter-pay">
+      <a class="hc-filter {{ filters.pay == 'all' ? 'is-active' }}" href="/dashboard?range={{ filters.range }}&amp;pay=all{% if filters.from %}&amp;from={{ filters.from }}&amp;to={{ filters.to }}{% endif %}" data-i18n="pay.all">All</a>
+      <a class="hc-filter {{ filters.pay == 'cash' ? 'is-active' }}" href="/dashboard?range={{ filters.range }}&amp;pay=cash{% if filters.from %}&amp;from={{ filters.from }}&amp;to={{ filters.to }}{% endif %}" data-i18n="pay.cash">Cash</a>
+      <a class="hc-filter {{ filters.pay == 'qr' ? 'is-active' }}" href="/dashboard?range={{ filters.range }}&amp;pay=qr{% if filters.from %}&amp;from={{ filters.from }}&amp;to={{ filters.to }}{% endif %}" data-i18n="pay.qr">QR</a>
+      <a class="hc-filter {{ filters.pay == 'cheque' ? 'is-active' }}" href="/dashboard?range={{ filters.range }}&amp;pay=cheque{% if filters.from %}&amp;from={{ filters.from }}&amp;to={{ filters.to }}{% endif %}" data-i18n="pay.cheque">Cheque</a>
+      <a class="hc-filter {{ filters.pay == 'credit' ? 'is-active' }}" href="/dashboard?range={{ filters.range }}&amp;pay=credit{% if filters.from %}&amp;from={{ filters.from }}&amp;to={{ filters.to }}{% endif %}" data-i18n="pay.credit">Credit</a>
+    </div>
+  </nav>
+  {% if alerts %}
+    <section class="hc-warnings">
+      {% for alert in alerts|slice(0, 4) %}
+        <a class="hc-warning is-{{ alert.level }}" href="{{ alert.url }}">
+          <span data-alert-en>{{ alert.en }}</span>
+          <span data-alert-np>{{ alert.np }}</span>
+        </a>
+      {% endfor %}
+    </section>
+  {% endif %}
+  <section class="hc-glance">
+  <div class="hc-glance-main">
+  <section class="hc-cash">
+    <article class="hc-card">
+      <p class="hc-micro" data-i18n="dash.cashLabel">Cash received</p>
+      <b class="hc-kpi-value">{{ cash.cash }}</b>
+      <p class="hc-kpi-sub"><span data-i18n="dash.in">In</span> {{ cash.in }} · <span data-i18n="dash.out">Out</span> {{ cash.out }}</p>
+    </article>
+    <article class="hc-card">
+      <p class="hc-micro" data-i18n="dash.credit">Credit outstanding</p>
+      <b class="hc-kpi-value">{{ cash.credit }}</b>
+      <p class="hc-kpi-sub">{{ cash.today }} <span data-i18n="dash.tripWord">{% if filters.range == 'today' %}trips today{% else %}trips in range{% endif %}</span> · <span data-i18n="dash.pumpShort">Pump</span> {{ cash.pump }}</p>
+    </article>
+  </section>
+  <section class="hc-kpis">
+    <article class="hc-card">
+      <header>Incoming &amp; outgoing trips</header>
+      <div class="hc-kpi-row">
+        <div class="hc-trip">
+          <svg class="hc-truck" viewBox="0 0 72 48" aria-hidden="true">
+            <path d="M4 30V18.5A2.5 2.5 0 0 1 6.5 16H38v14" fill="none" stroke="#7AA2F7" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M10 16 18 8h16l4 8" fill="none" stroke="#7AA2F7" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M38 19h12l9 8v3H38" fill="none" stroke="#7AA2F7" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="16" cy="34" r="4.2" fill="none" stroke="#7AA2F7" stroke-width="2.2"/>
+            <circle cx="50" cy="34" r="4.2" fill="none" stroke="#7AA2F7" stroke-width="2.2"/>
+          </svg>
+          <div>
+            <b>{{ kpis.incoming }}</b>
+            <span>Incoming trips</span>
+            <em class="{{ kpis.incoming_delta starts with '-' ? 'is-down' }}">{{ kpis.incoming_delta }} vs last week</em>
+          </div>
+        </div>
+        <div class="hc-trip">
+          <svg class="hc-truck is-out" viewBox="0 0 72 48" aria-hidden="true">
+            <path fill="#2F6FED" d="M6 16h28l6 8H6v8h4.2a6 6 0 0 1 11.6 0H42a6 6 0 0 1 11.6 0H62v-6l-8-10h-8V16H6z"/>
+            <path fill="#163C8C" d="M34 16h8v8h-8z"/>
+            <circle cx="16" cy="32" r="4.2" fill="#0F2744"/>
+            <circle cx="16" cy="32" r="1.6" fill="#fff"/>
+            <circle cx="48" cy="32" r="4.2" fill="#0F2744"/>
+            <circle cx="48" cy="32" r="1.6" fill="#fff"/>
+          </svg>
+          <div>
+            <b>{{ kpis.outgoing }}</b>
+            <span>Outgoing trips</span>
+            <em class="{{ kpis.outgoing_delta starts with '-' ? 'is-down' }}">{{ kpis.outgoing_delta }} vs last week</em>
+          </div>
+        </div>
+      </div>
+    </article>
+    <article class="hc-card">
+      <header>This week</header>
+      <div class="hc-rings">
+        {% for ring in [
+          {pct: clients_ring, value: kpis.clients, label: 'Clients'},
+          {pct: challan_ring, value: kpis.challans, label: 'Challans'},
+          {pct: invoice_ring, value: kpis.invoices, label: 'Invoices'}
+        ] %}
+          <figure>
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15"></circle>
+              <circle cx="18" cy="18" r="15" style="stroke-dasharray: {{ ring.pct }} 100"></circle>
+            </svg>
+            <figcaption><strong>{{ ring.value }}</strong>{{ ring.label }}</figcaption>
+          </figure>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+  <article class="hc-card hc-movement">
+    {% set range_key = filters.range == 'today' ? 'filter.today' : (filters.range == '5' ? 'filter.5' : (filters.range == '10' ? 'filter.10' : (filters.range == 'month' ? 'filter.month' : 'filter.custom'))) %}
+    <header>
+      <span data-i18n="dash.movement">On the yard</span>
+      <small {% if filters.range != 'custom' %}data-i18n="{{ range_key }}"{% endif %}>{% if filters.range == 'custom' %}{{ filters.from_iso }} – {{ filters.to_iso }}{% elseif filters.range == 'today' %}Today{% elseif filters.range == '5' %}Last 5 days{% elseif filters.range == 'month' %}This Nepali month{% else %}Last 10 days{% endif %}</small>
+    </header>
+    <div class="hc-move-stats">
+      <div><b>{{ movement.out }}</b><span data-i18n="dash.outTrips">Outgoing</span></div>
+      <div><b>{{ movement.in }}</b><span data-i18n="dash.inTrips">Incoming</span></div>
+      <div><b>{{ movement.cash }}</b><span data-i18n="dash.cashLabel">Cash received</span></div>
+      <div><b>{{ movement.spent }}</b><span data-i18n="dash.spent">Spent</span></div>
+    </div>
+    <table>
+      <thead><tr><th data-i18n="field.party">Party</th><th data-i18n="dash.material">Material</th><th data-i18n="dash.amount">Amount</th><th data-i18n="field.pay">Payment</th></tr></thead>
+      <tbody>
+        {% for row in movement.rows %}
+          <tr>
+            <td>{{ row.who }}{% if row.site %}<small>{{ row.site }}</small>{% endif %}</td>
+            <td>{{ row.what }}{% if row.meta %}<small>{{ row.meta }}</small>{% endif %}</td>
+            <td>{{ row.amount }}</td>
+            <td><span class="hc-status is-{{ row.tag }}">{{ row.tag }}</span></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" data-i18n="dash.noRows">No trips in this range.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if dues %}
+      <div class="hc-dues">
+        <h3 data-i18n="dash.collect">Still to collect</h3>
+        <ul>
+          {% for due in dues %}
+            <li><span>{{ due.party }}</span><b>{{ due.amount }}</b></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  </article>
+  </div>
+  <article class="hc-card hc-yard">
+    <header>Yard stock &amp; fleet</header>
+    <ul class="hc-stock">
+      {% for pile in stock %}
+        <li>
+          <span>{{ pile.ne }} {{ pile.name }}</span>
+          <b style="width: {{ pile.pct }}%"></b>
+          <em>{{ pile.cft|number_format(0, '.', ',') }} {{ pile.unit }}</em>
+        </li>
+      {% endfor %}
+    </ul>
+    <ul class="hc-fleet">
+      {% for machine in fleet %}
+        <li><strong>{{ machine.name }}</strong> {{ machine.plate }} <span>{{ machine.state }}</span></li>
+      {% endfor %}
+    </ul>
+  </article>
+  </section>
+
+  <section class="hc-charts">
+    <article class="hc-card">
+      <header>
+        Payment activity
+        <small>NPR · Shrawan to Ashadh</small>
+      </header>
+      <div class="hc-legend"><i class="in"></i> Income <i class="out"></i> Expenses</div>
+      <div class="hc-bars">
+        {% for month in months %}
+          <div class="hc-bar" title="{{ month.name }}: income {{ month.income|number_format(0, '.', ',') }}, expense {{ month.expense|number_format(0, '.', ',') }}">
+            <span class="in" style="height: {{ month.income_h }}%"></span>
+            <span class="out" style="height: {{ month.expense_h }}%"></span>
+            <label>{{ month.name|slice(0, 3) }}</label>
+          </div>
+        {% endfor %}
+      </div>
+    </article>
+    <article class="hc-card hc-structure">
+      <header>Structure</header>
+      <div class="hc-donut" style="background: conic-gradient(#1E50B5 0 {{ donut.sales }}%, #E8A317 {{ donut.sales }}% {{ donut.sales + donut.purchase }}%, #D4533B {{ donut.sales + donut.purchase }}% 100%)"></div>
+      <ul>
+        <li><i class="in"></i> Sales {{ donut.sales }}% <small>{{ donut.sales_label }}</small></li>
+        <li><i class="gold"></i> Purchase {{ donut.purchase }}% <small>{{ donut.purchase_label }}</small></li>
+        <li><i class="out"></i> Fleet &amp; plant {{ donut.fleet }}% <small>{{ donut.fleet_label }}</small></li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="hc-bottom">
+    <article class="hc-card hc-cal-card">
+      <header>{{ calendar.label }}</header>
+      <div class="hc-cal">
+        {% for name in ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] %}<span class="dow">{{ name }}</span>{% endfor %}
+        {% if calendar.offset %}
+          {% for blank in 1..calendar.offset %}<span></span>{% endfor %}
+        {% endif %}
+        {% for day in 1..calendar.days %}
+          <button type="button" data-day="{{ day }}" class="{{ day == calendar.today ? 'is-today' }} {{ calendar.active[day] ? 'is-active' }}" aria-label="{{ day }} {{ calendar.label }}">{{ day }}</button>
+        {% endfor %}
+      </div>
+    </article>
+    <article class="hc-card hc-daysheet" id="hc-daysheet">
+      <header><span data-day-title data-i18n="dash.dayTitle">Day details</span></header>
+      <p data-day-hint data-i18n="dash.pickHint">Click a date to see only that day's trips, cash, and expenses.</p>
+      <div data-day-body hidden>
+        <div class="hc-move-stats">
+          <div><b data-day-out>0</b><span data-i18n="dash.outTrips">Outgoing</span></div>
+          <div><b data-day-in>0</b><span data-i18n="dash.inTrips">Incoming</span></div>
+          <div><b data-day-cash></b><span data-i18n="dash.cashLabel">Cash received</span></div>
+          <div><b data-day-spent></b><span data-i18n="dash.spent">Spent</span></div>
+        </div>
+        <table>
+          <thead><tr><th data-i18n="field.party">Party</th><th data-i18n="dash.material">Material</th><th data-i18n="dash.amount">Amount</th><th data-i18n="field.pay">Payment</th></tr></thead>
+          <tbody data-day-rows></tbody>
+        </table>
+        <p data-day-empty hidden data-i18n="dash.dayEmpty">Nothing recorded this day.</p>
+      </div>
+    </article>
+  </section>
+  <script type="application/json" id="hc-daybook">{{ calendar.book|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
+</div>

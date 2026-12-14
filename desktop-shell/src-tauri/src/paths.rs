@@ -94,22 +94,49 @@ impl AppPaths {
 }
 
 /// Resolve the Drupal web root shipped beside the desktop binary / repo.
-pub fn resolve_web_root() -> PathBuf {
-  let candidates = [
-    PathBuf::from("../web"),
-    PathBuf::from("../../web"),
-    PathBuf::from("web"),
-    std::env::current_exe()
-      .ok()
-      .and_then(|p| p.parent().map(|d| d.join("web")))
-      .unwrap_or_else(|| PathBuf::from("web")),
-  ];
-  for c in candidates {
-    if c.join("index.php").exists() || c.join("modules/custom").exists() {
-      return c.canonicalize().unwrap_or(c);
+///
+/// A packaged macOS app stores `../../web` under
+/// `Contents/Resources/_up_/_up_/web`. `resource_dir` is that Resources
+/// folder when Tauri provides it.
+pub fn resolve_web_root(resource_dir: Option<&Path>) -> PathBuf {
+  let mut candidates = Vec::new();
+  if let Some(dir) = resource_dir {
+    candidates.push(dir.join("_up_/_up_/web"));
+    candidates.push(dir.join("web"));
+  }
+  if let Ok(exe) = std::env::current_exe() {
+    if let Some(exe_dir) = exe.parent() {
+      candidates.push(exe_dir.join("../Resources/_up_/_up_/web"));
+      candidates.push(exe_dir.join("../Resources/web"));
+      let mut dir = exe_dir.to_path_buf();
+      for _ in 0..8 {
+        candidates.push(dir.join("web"));
+        match dir.parent() {
+          Some(parent) => dir = parent.to_path_buf(),
+          None => break,
+        }
+      }
     }
   }
-  PathBuf::from("../web")
+  for rel in ["../web", "../../web", "../../../web", "web"] {
+    candidates.push(PathBuf::from(rel));
+  }
+
+  for candidate in &candidates {
+    if is_web_root(candidate) {
+      return candidate.canonicalize().unwrap_or_else(|_| candidate.clone());
+    }
+  }
+  candidates
+    .into_iter()
+    .find(|path| path.is_dir())
+    .unwrap_or_else(|| PathBuf::from("web"))
+}
+
+fn is_web_root(path: &Path) -> bool {
+  path.join("index.php").is_file()
+    || path.join("modules/custom").is_dir()
+    || path.join("health.php").is_file()
 }
 
 pub fn exists_file(path: &Path) -> bool {

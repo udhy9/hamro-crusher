@@ -1,0 +1,25 @@
+hamro_crusher_trade.purchase:
+  path: '/crusher/purchase'
+  defaults:
+    _form: '\Drupal\hamro_crusher_trade\Form\TradeEntryForm'
+    _title: 'Purchase (खरिद)'
+    entry_kind: purchase
+  requirements:
+    _permission: 'create trade entry'
+
+hamro_crusher_trade.sale:
+  path: '/crusher/sale'
+  defaults:
+    _form: '\Drupal\hamro_crusher_trade\Form\TradeEntryForm'
+    _title: 'Sale (बिक्री)'
+    entry_kind: sale
+  requirements:
+    _permission: 'create trade entry'
+
+hamro_crusher_trade.collection:
+  path: '/crusher/ledger'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_trade\Controller\LedgerController::list'
+    _title: 'Purchase and sale ledger'
+  requirements:
+    _permission: 'view trade entry'

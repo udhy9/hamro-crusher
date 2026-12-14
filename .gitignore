@@ -57,3 +57,5 @@ drush/drush.yml
 /desktop-shell/src-tauri/gen/
 /desktop-shell/crates/crusher-runtime/target/
 /web/.crusher-router.php
+/.editorconfig
+/.gitattributes

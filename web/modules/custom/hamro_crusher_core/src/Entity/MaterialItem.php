@@ -69,6 +69,14 @@ class MaterialItem extends ContentEntityBase implements MaterialItemInterface {
    * Standard crusher product catalog keys.
    */
   public const CATALOG = [
+    'baluwa' => 'वालुवा (Sand)',
+    'roda' => 'रोडा (Aggregate)',
+    'chips' => 'चिप्स (Stone chips)',
+    'itta' => 'इट्टा (Brick)',
+    'base' => 'बेस (Road base)',
+    'sub_base' => 'सब-बेस (Sub-base)',
+    'dhunga' => 'ढुङ्गा (Boulder)',
+    'natural' => 'नेचुरल (Riverbed mix)',
     'raw_boulder' => 'Raw Boulder',
     'riverbed_mix' => 'Riverbed Mix',
     'agg_10mm' => '10mm Aggregate',
@@ -76,6 +84,12 @@ class MaterialItem extends ContentEntityBase implements MaterialItemInterface {
     'agg_40mm' => '40mm Aggregate',
     'crusher_dust' => 'Crusher Dust',
     'wmm' => 'WMM',
+  ];
+
+  public const BILLING_MODES = [
+    'trip' => 'Per trip (Tipper / Nissan)',
+    'cft' => 'Per cubic foot (CFT)',
+    'piece' => 'Per piece',
   ];
 
   /**
@@ -163,6 +177,37 @@ class MaterialItem extends ContentEntityBase implements MaterialItemInterface {
       ->setSetting('precision', 14)
       ->setSetting('scale', 2)
       ->setDisplayOptions('form', ['type' => 'number', 'weight' => 10])
+      ->setDisplayConfigurable('form', TRUE)
+      ->setDisplayConfigurable('view', TRUE);
+
+    $fields['name_ne'] = BaseFieldDefinition::create('string')
+      ->setLabel(new TranslatableMarkup('Nepali name'))
+      ->setSetting('max_length', 128)
+      ->setDisplayOptions('form', ['type' => 'string_textfield', 'weight' => -19])
+      ->setDisplayConfigurable('form', TRUE)
+      ->setDisplayConfigurable('view', TRUE);
+
+    $fields['origin'] = BaseFieldDefinition::create('string')
+      ->setLabel(new TranslatableMarkup('Origin / variant'))
+      ->setDescription(new TranslatableMarkup('Example: Dhading Roda (Black), Wash Sand, Local Chinese Brick.'))
+      ->setSetting('max_length', 128)
+      ->setDisplayOptions('form', ['type' => 'string_textfield', 'weight' => -14])
+      ->setDisplayConfigurable('form', TRUE)
+      ->setDisplayConfigurable('view', TRUE);
+
+    $fields['size_grade'] = BaseFieldDefinition::create('string')
+      ->setLabel(new TranslatableMarkup('Size / grade'))
+      ->setDescription(new TranslatableMarkup('Example: 20mm, Fine, Standard unit.'))
+      ->setSetting('max_length', 64)
+      ->setDisplayOptions('form', ['type' => 'string_textfield', 'weight' => -13])
+      ->setDisplayConfigurable('form', TRUE)
+      ->setDisplayConfigurable('view', TRUE);
+
+    $fields['billing_mode'] = BaseFieldDefinition::create('list_string')
+      ->setLabel(new TranslatableMarkup('Default billing mode'))
+      ->setSettings(['allowed_values' => self::BILLING_MODES])
+      ->setDefaultValue('cft')
+      ->setDisplayOptions('form', ['type' => 'options_select', 'weight' => -11])
       ->setDisplayConfigurable('form', TRUE)
       ->setDisplayConfigurable('view', TRUE);
 

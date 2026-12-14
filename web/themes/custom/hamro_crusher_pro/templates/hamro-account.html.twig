@@ -1,0 +1,18 @@
+<article class="hc-account-card">
+  <header class="hc-account-head">
+    <span class="hc-avatar" aria-hidden="true">{{ account.initials }}</span>
+    <div>
+      <h1>{{ account.name }}</h1>
+      <span class="hc-badge">{{ account.role }}</span>
+      <span class="hc-badge {{ account.active ? 'is-cleared' : 'is-overdue' }}">{{ account.active ? 'Active'|t : 'Blocked'|t }}</span>
+    </div>
+    {% if account.bs %}
+      <p class="hc-account-login">{{ 'Last login'|t }} <time data-ad="{{ account.ad }}" data-bs="{{ account.bs }}">{{ account.bs }} BS</time></p>
+    {% endif %}
+  </header>
+  <nav class="hc-pillbar" aria-label="{{ 'Account'|t }}">
+    <a class="hc-tab {{ tab == 'details' ? 'is-active' }}" href="/user/{{ account.uid }}" data-i18n="account.details">Profile details</a>
+    <a class="hc-tab {{ tab == 'password' ? 'is-active' }}" href="/account/password" data-i18n="account.password">Change password</a>
+    <a class="hc-tab {{ tab == 'preferences' ? 'is-active' }}" href="/account/preferences" data-i18n="account.prefs">Preferences</a>
+  </nav>
+</article>

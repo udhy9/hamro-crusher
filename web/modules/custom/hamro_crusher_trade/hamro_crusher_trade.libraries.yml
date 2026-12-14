@@ -1,0 +1,7 @@
+calculator:
+  version: 1.x
+  js:
+    js/calculator.js: {}
+  dependencies:
+    - core/drupal
+    - core/once

@@ -1,0 +1,7 @@
+default_layout: vertical
+weighbridge:
+  com_port: ''
+  paper: 80mm
+ird:
+  vat_rate: 13
+  fiscal_year: ''

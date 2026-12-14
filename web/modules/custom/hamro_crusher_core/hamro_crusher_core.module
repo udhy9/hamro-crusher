@@ -8,10 +8,90 @@
 declare(strict_types=1);
 
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\user\UserInterface;
 
 /**
- * Implements hook_help().
+ * Implements hook_theme().
  */
+function hamro_crusher_core_theme(array $existing, string $type, string $theme, string $path): array {
+  return [
+    'hamro_hub' => [
+      'variables' => [
+        'cards' => [],
+      ],
+      'path' => $path . '/templates',
+      'template' => 'hamro-hub',
+    ],
+  ];
+}
+
+/**
+ * Hides Drupal's Tasks and Index tabs on the plant settings pages.
+ */
+function hamro_crusher_core_menu_local_tasks_alter(array &$data, string $route_name): void {
+  $settings = [
+    'system.admin',
+    'system.admin_config',
+    'system.admin_index',
+    'hamro_crusher_core.settings',
+    'hamro_crusher_core.configuration',
+  ];
+  if (!in_array($route_name, $settings, TRUE)) {
+    return;
+  }
+  $data['tabs'][0] = [];
+  $data['tabs'][1] = [];
+}
+
+/**
+ * Sends the Bikram Sambat month table to the calendar popover.
+ */
+function hamro_crusher_core_page_attachments(array &$attachments): void {
+  $attachments['#attached']['drupalSettings']['hamroCalendar'] = \Drupal::service('hamro_crusher_core.nepali_date_converter')->calendarPayload();
+}
+
+/**
+ * Profile facts for the account card. Safe to call before the theme loads.
+ *
+ * @return array<string, mixed>
+ */
+function hamro_crusher_core_account(UserInterface $user): array {
+  $ad = '';
+  $bs = '';
+  $login = (int) $user->getLastLoginTime();
+  if ($login > 0 && \Drupal::hasService('hamro_crusher_core.nepali_date_converter')) {
+    $stamp = (new \DateTimeImmutable('@' . $login))->setTimezone(new \DateTimeZone('Asia/Kathmandu'));
+    $dual = \Drupal::service('hamro_crusher_core.nepali_date_converter')->dualFromAd($stamp);
+    $ad = $dual['ad'];
+    $bs = $dual['bs']['formatted'];
+  }
+  $store = \Drupal::service('user.data');
+  $uid = (int) $user->id();
+  $full = (string) ($store->get('hamro_crusher_core', $uid, 'full_name') ?: '');
+  $name = $full !== '' ? $full : $user->getDisplayName();
+  $designation = (string) ($store->get('hamro_crusher_core', $uid, 'designation') ?: '');
+  if ($designation === '') {
+    $designation = ((int) $user->id() === 1 || $user->hasRole('administrator')) ? 'Plant Owner / Admin' : 'Staff';
+  }
+  $letters = strtoupper(substr((string) preg_replace('/[^A-Za-z]/', '', $name), 0, 2));
+  $mail = (string) $user->getEmail();
+  return [
+    'uid' => $uid,
+    'name' => $name,
+    'username' => $user->getAccountName(),
+    'mail' => $mail === 'admin@example.com' ? '' : $mail,
+    'mail_placeholder' => 'you@yourplant.com.np',
+    'mobile' => (string) ($store->get('hamro_crusher_core', $uid, 'mobile') ?: ''),
+    'designation' => $designation,
+    'whatsapp' => (string) ($store->get('hamro_crusher_core', $uid, 'whatsapp') ?: ''),
+    'initials' => $letters !== '' ? $letters : 'HC',
+    'role' => $designation,
+    'active' => $user->isActive(),
+    'ad' => $ad,
+    'bs' => $bs,
+  ];
+}
+
 function hamro_crusher_core_help(string $route_name, RouteMatchInterface $route_match): string {
   if ($route_name !== 'help.page.hamro_crusher_core') {
     return '';

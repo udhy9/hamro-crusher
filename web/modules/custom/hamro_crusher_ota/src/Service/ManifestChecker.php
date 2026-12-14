@@ -14,9 +14,9 @@ use GuzzleHttp\ClientInterface;
  */
 final class ManifestChecker {
 
-  public const MANIFEST_URL = 'https://updates.masspro.com.np/hamro-crusher/manifest.json';
+  public const MANIFEST_URL = 'http://163.47.151.136/ota/hamro-crusher/manifest.json';
   public const STATE_LAST = 'hamro_crusher_ota.last_check';
-  public const APP_VERSION = '0.3.0';
+  public const APP_VERSION = '1.0.0';
 
   public function __construct(
     private readonly ClientInterface $httpClient,
@@ -29,7 +29,8 @@ final class ManifestChecker {
    * @return array{current: string, latest: ?string, update_available: bool, notes: ?string, source: string}
    */
   public function check(bool $silent = TRUE): array {
-    $url = getenv('CRUSHER_OTA_MANIFEST') ?: self::MANIFEST_URL;
+    $configured = (string) (\Drupal::config('hamro_crusher_ota.settings')->get('manifest_url') ?: '');
+    $url = getenv('CRUSHER_OTA_MANIFEST') ?: ($configured !== '' ? $configured : self::MANIFEST_URL);
     $current = getenv('CRUSHER_APP_VERSION') ?: self::APP_VERSION;
 
     try {
@@ -70,8 +71,11 @@ final class ManifestChecker {
       'current' => $current,
       'latest' => $latest,
       'update_available' => version_compare($latest, $current, '>'),
-      'notes' => $manifest['notes'] ?? NULL,
-      'bundle_url' => $manifest['bundle_url'] ?? NULL,
+      'notes' => $manifest['changelog'] ?? $manifest['notes'] ?? NULL,
+      'changelog' => $manifest['changelog'] ?? $manifest['notes'] ?? NULL,
+      'bundle_url' => $manifest['download_url'] ?? $manifest['bundle_url'] ?? NULL,
+      'download_url' => $manifest['download_url'] ?? $manifest['bundle_url'] ?? NULL,
+      'released_at' => $manifest['released_at'] ?? NULL,
       'sha256' => $manifest['sha256'] ?? NULL,
       'source' => $source,
       'checked_at' => time(),
@@ -96,8 +100,11 @@ final class ManifestChecker {
     }
     return [
       'version' => self::APP_VERSION,
-      'notes' => 'Mock — no update',
-      'bundle_url' => 'file://fixtures/ota/crusher-0.3.0.tar.gz',
+      'released_at' => date('c'),
+      'changelog' => 'Hamro Crusher v1.0.0 is the current release.',
+      'notes' => 'Hamro Crusher v1.0.0 is the current release.',
+      'download_url' => self::MANIFEST_URL,
+      'bundle_url' => self::MANIFEST_URL,
       'sha256' => str_repeat('0', 64),
     ];
   }
@@ -124,16 +131,18 @@ final class ManifestChecker {
    */
   public function lastStatus(): array {
     $desktop = $this->readDesktopStatus();
-    if ($desktop) {
-      return $desktop;
-    }
-    return $this->state->get(self::STATE_LAST, [
+    $status = $desktop ?: $this->state->get(self::STATE_LAST, [
       'current' => self::APP_VERSION,
       'latest' => NULL,
       'update_available' => FALSE,
       'notes' => NULL,
       'source' => 'none',
     ]);
+    $status['current'] = self::APP_VERSION;
+    if (!empty($status['latest'])) {
+      $status['update_available'] = version_compare((string) $status['latest'], self::APP_VERSION, '>');
+    }
+    return $status;
   }
 
   /**

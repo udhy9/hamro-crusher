@@ -1,0 +1,7 @@
+name: 'Hamro Crusher Fleet'
+type: module
+description: 'Fuel, servicing, driver salary, and plant expenses.'
+core_version_requirement: '^11'
+package: Hamro Crusher
+dependencies:
+  - hamro_crusher_core

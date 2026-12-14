@@ -1,7 +1,8 @@
 hamro_crusher_production.overview:
   path: '/admin/crusher/production'
   defaults:
-    _controller: '\Drupal\system\Controller\SystemController::systemAdminMenuBlockPage'
+    _controller: '\Drupal\hamro_crusher_core\Controller\HubController::page'
     _title: 'Production'
+    section: production
   requirements:
     _permission: 'access production overview'

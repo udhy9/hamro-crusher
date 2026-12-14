@@ -1,0 +1,38 @@
+{#
+/**
+ * @file
+ * Plant home. The status bar stays; Drupal's admin sidebar does not.
+ */
+#}
+{% include '@apple_crusher/status-bar.html.twig' %}
+
+<main class="ac-home" id="main-content" tabindex="-1">
+  <section class="ac-hero">
+    <p class="ac-eyebrow">{{ 'Hamro Crusher'|t }}</p>
+    <h1>{{ 'The yard, in one window.'|t }}</h1>
+    <p>{{ 'Weighbridge, production, and IRD billing for this plant. Offline first.'|t }}</p>
+  </section>
+
+  <section class="ac-home-grid" aria-label="{{ 'Plant tools'|t }}">
+    <a class="ac-tile" href="/crusher/weighbridge/console">
+      <span class="ac-tile__kicker">{{ 'Scale'|t }}</span>
+      <span class="ac-tile__title">{{ 'Weighbridge'|t }}</span>
+      <span class="ac-tile__text">{{ 'Capture weight, print the ticket, keep the ledger.'|t }}</span>
+    </a>
+    <a class="ac-tile" href="/admin/crusher/production">
+      <span class="ac-tile__kicker">{{ 'Crushing'|t }}</span>
+      <span class="ac-tile__title">{{ 'Production'|t }}</span>
+      <span class="ac-tile__text">{{ 'Batches, shift logs, and what the plant made today.'|t }}</span>
+    </a>
+    <a class="ac-tile" href="/admin/crusher/ird">
+      <span class="ac-tile__kicker">{{ 'CBMS'|t }}</span>
+      <span class="ac-tile__title">{{ 'IRD billing'|t }}</span>
+      <span class="ac-tile__text">{{ 'Tax invoices, credit notes, and the audit trail.'|t }}</span>
+    </a>
+    <a class="ac-tile ac-tile--quiet" href="/admin/crusher">
+      <span class="ac-tile__kicker">{{ 'Yard'|t }}</span>
+      <span class="ac-tile__title">{{ 'Plants and parties'|t }}</span>
+      <span class="ac-tile__text">{{ 'Materials, fleet, and the accounts you sell to.'|t }}</span>
+    </a>
+  </section>
+</main>

@@ -33,15 +33,13 @@ final class OtaStatusController extends ControllerBase {
   public function status(): array {
     $last = $this->checker->lastStatus();
     return [
-      '#theme' => 'item_list',
-      '#title' => $this->t('OTA status'),
-      '#items' => [
-        $this->t('Current: @v', ['@v' => $last['current'] ?? '—']),
-        $this->t('Latest: @v', ['@v' => $last['latest'] ?? '—']),
-        $this->t('Update available: @y', ['@y' => !empty($last['update_available']) ? 'yes' : 'no']),
-        $this->t('Source: @s', ['@s' => $last['source'] ?? '—']),
-        $this->t('Notes: @n', ['@n' => $last['notes'] ?? '—']),
-      ],
+      '#type' => 'container',
+      '#attributes' => ['class' => ['hc-card', 'hc-ota']],
+      'current' => ['#markup' => '<p>' . $this->t('Current: @v', ['@v' => $last['current'] ?? '—']) . '</p>'],
+      'latest' => ['#markup' => '<p>' . $this->t('Latest: @v', ['@v' => $last['latest'] ?? '—']) . '</p>'],
+      'available' => ['#markup' => '<p>' . $this->t('Update available: @y', ['@y' => !empty($last['update_available']) ? 'yes' : 'no']) . '</p>'],
+      'source' => ['#markup' => '<p>' . $this->t('Source: @s', ['@s' => $last['source'] ?? '—']) . '</p>'],
+      'notes' => ['#markup' => '<p>' . $this->t('Notes: @n', ['@n' => $last['notes'] ?? '—']) . '</p>'],
     ];
   }
 

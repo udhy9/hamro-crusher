@@ -4,50 +4,51 @@
  * Weighbridge keyboard console.
  */
 #}
-<div class="wb-console ac-card">
-  <div class="wb-console__header">
-    <h1 class="ac-page-title">{{ 'Weighbridge console'|t }}</h1>
-    <p>{{ 'Alt+N new ticket · Enter capture scale · Ctrl+P print challan'|t }}</p>
-  </div>
+<div class="hc-wb">
+  <header class="hc-wb-bar">
+    <div>
+      <h1>Weighbridge Console</h1>
+      <p class="hc-scale" data-wb-scale-status data-state="ready"><i></i><span data-wb-scale-label>{{ 'Scale ready'|t }}</span></p>
+    </div>
+    <div class="hc-wb-hints" aria-label="{{ 'Hotkeys'|t }}">
+      <span class="hc-kbd">Alt+N New</span>
+      <span class="hc-kbd">Enter Capture</span>
+      <span class="hc-kbd">Ctrl+P Print</span>
+    </div>
+    <a class="hc-btn-solid hc-wb-add" href="{{ add_url }}">+ Add Ticket</a>
+  </header>
 
-  <div class="wb-console__hotkeys wb-no-print" aria-label="{{ 'Hotkeys'|t }}">
-    <span><kbd>Alt</kbd>+<kbd>N</kbd> {{ 'New'|t }}</span>
-    <span><kbd>Enter</kbd> {{ 'Capture scale'|t }}</span>
-    <span><kbd>Ctrl</kbd>+<kbd>P</kbd> {{ 'Print challan'|t }}</span>
-  </div>
-
-  <p class="wb-console__status" data-wb-scale-status data-state="ready">{{ 'Scale ready'|t }}</p>
-
-  <p class="wb-no-print">
-    <a class="ac-btn" href="{{ add_url }}">{{ 'New ticket'|t }}</a>
-  </p>
-
-  <div data-wb-challan>
-    <table class="wb-console__table">
-      <thead>
-        <tr>
-          <th>{{ 'Ticket'|t }}</th>
-          <th>{{ 'Direction'|t }}</th>
-          <th>{{ 'Net kg'|t }}</th>
-          <th>{{ 'Net CFT'|t }}</th>
-          <th>{{ 'Royalty'|t }}</th>
-          <th>{{ 'Status'|t }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for ticket in tickets %}
+  <div class="hc-datatable" data-hamro-table data-wb-challan>
+    <div class="hc-dt-bar">
+      <input type="search" data-dt-search placeholder="{{ 'Search'|t }}" aria-label="{{ 'Search'|t }}">
+    </div>
+    <div class="hc-table-card">
+      <table class="hc-table">
+        <thead>
           <tr>
-            <td>{{ ticket.toLink }}</td>
-            <td>{{ ticket.direction.value }}</td>
-            <td class="ac-numeric">{{ ticket.net_kg.value }}</td>
-            <td class="ac-numeric">{{ ticket.net_cft.value }}</td>
-            <td>{{ ticket.royalty_slip_no.value }}</td>
-            <td>{{ ticket.status.value }}</td>
+            <th><button type="button" class="hc-sort" data-sort>{{ 'Ticket'|t }}</button></th>
+            <th><button type="button" class="hc-sort" data-sort>{{ 'Direction'|t }}</button></th>
+            <th class="hc-num"><button type="button" class="hc-sort" data-sort>{{ 'Net kg'|t }}</button></th>
+            <th class="hc-num"><button type="button" class="hc-sort" data-sort>{{ 'Net CFT'|t }}</button></th>
+            <th><button type="button" class="hc-sort" data-sort>{{ 'Royalty'|t }}</button></th>
+            <th><button type="button" class="hc-sort" data-sort>{{ 'Status'|t }}</button></th>
           </tr>
-        {% else %}
-          <tr><td colspan="6">{{ 'No tickets yet. Press Alt+N.'|t }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {% for ticket in tickets %}
+            <tr>
+              <td><a href="{{ ticket.url }}">{{ ticket.label }}</a></td>
+              <td>{{ ticket.direction }}</td>
+              <td class="hc-num">{{ ticket.net_kg }}</td>
+              <td class="hc-num">{{ ticket.net_cft }}</td>
+              <td>{{ ticket.royalty }}</td>
+              <td>{{ ticket.status }}</td>
+            </tr>
+          {% else %}
+            <tr class="hc-dt-empty"><td colspan="6">{{ 'No tickets yet. Press Alt+N.'|t }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>

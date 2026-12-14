@@ -25,7 +25,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
   app_paths.ensure_all()?;
   info!(data = %app_paths.data_dir.display(), "AppData ready");
 
-  let web = paths::resolve_web_root();
+  let web = paths::resolve_web_root(None);
   let handles = server::RuntimeHandles::default();
   let mode = server::start_http_runtime(&handles, &web, &app_paths)?;
   info!(%mode, "HTTP runtime");

@@ -2,3 +2,19 @@ services:
   hamro_crusher_core.nepali_date_converter:
     class: Drupal\hamro_crusher_core\Service\NepaliDateConverter
     arguments: ['@datetime.time']
+  hamro_crusher_core.pricing:
+    class: Drupal\hamro_crusher_core\Service\PricingCalculator
+    arguments: ['@hamro_crusher_core.nepali_date_converter']
+  hamro_crusher_core.filters:
+    class: Drupal\hamro_crusher_core\Service\DepotFilters
+    arguments: ['@hamro_crusher_core.nepali_date_converter']
+  hamro_crusher_core.books:
+    class: Drupal\hamro_crusher_core\Service\Books
+    arguments: ['@entity_type.manager', '@state', '@keyvalue', '@config.factory', '@hamro_crusher_core.nepali_date_converter', '@hamro_crusher_core.filters']
+  hamro_crusher_core.alerts:
+    class: Drupal\hamro_crusher_core\Service\OwnerAlerts
+    arguments: ['@entity_type.manager', '@hamro_crusher_core.nepali_date_converter', '@keyvalue', '@datetime.time']
+  hamro_crusher_core.route_subscriber:
+    class: Drupal\hamro_crusher_core\Routing\SettingsRouteSubscriber
+    tags:
+      - { name: event_subscriber }

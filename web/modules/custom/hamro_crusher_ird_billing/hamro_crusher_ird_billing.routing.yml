@@ -1,8 +1,9 @@
 hamro_crusher_ird_billing.overview:
   path: '/admin/crusher/ird'
   defaults:
-    _controller: '\Drupal\system\Controller\SystemController::systemAdminMenuBlockPage'
-    _title: 'IRD Billing'
+    _controller: '\Drupal\hamro_crusher_core\Controller\HubController::page'
+    _title: 'IRD billing'
+    section: ird
   requirements:
     _permission: 'create ird invoice'
 

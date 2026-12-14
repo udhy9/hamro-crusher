@@ -1,0 +1,30 @@
+hamro_crusher.settings:
+  type: config_object
+  label: 'Hamro Crusher settings'
+  mapping:
+    default_layout:
+      type: string
+      label: 'Default layout'
+    calendar:
+      type: string
+      label: 'Calendar'
+    weighbridge:
+      type: mapping
+      label: 'Weighbridge'
+      mapping:
+        com_port:
+          type: string
+          label: 'Serial port'
+        paper:
+          type: string
+          label: 'Paper size'
+    ird:
+      type: mapping
+      label: 'Tax'
+      mapping:
+        vat_rate:
+          type: float
+          label: 'VAT percent'
+        fiscal_year:
+          type: string
+          label: 'Fiscal year'

@@ -1,0 +1,8 @@
+<?php
+
+/**
+ * @file
+ * Fleet, fuel, servicing, and plant expenses.
+ */
+
+declare(strict_types=1);

@@ -1,0 +1,149 @@
+/**
+ * @file
+ * Plant home — daylight canvas, SF system type, product tiles.
+ * Drupal's toolbar and navigation sidebar stay out of this window.
+ */
+
+body.ac-body {
+  padding-top: 0 !important;
+  margin-left: 0 !important;
+}
+
+#toolbar-administration,
+.toolbar-bar,
+.toolbar-tray,
+.toolbar-oriented,
+.admin-toolbar,
+.navigation,
+.navigation-overlay,
+#navigation-sidebar {
+  display: none !important;
+}
+
+.ac-status-bar__brand {
+  text-decoration: none;
+  color: var(--ac-text);
+}
+
+.ac-status-bar__brand:hover {
+  text-decoration: none;
+  color: var(--ac-text);
+}
+
+.ac-status-bar__admin {
+  color: var(--ac-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 4px 10px;
+}
+
+.ac-status-bar__admin:hover {
+  color: var(--ac-primary);
+  text-decoration: none;
+}
+
+.ac-home {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 72px 32px 80px;
+}
+
+.ac-eyebrow {
+  margin: 0 0 12px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ac-text-secondary);
+}
+
+.ac-hero h1 {
+  max-width: 14ch;
+  margin: 0 0 16px;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: var(--ac-text);
+}
+
+.ac-hero p:last-child {
+  max-width: 36rem;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  color: var(--ac-text-secondary);
+}
+
+.ac-home-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 16px;
+  margin-top: 48px;
+}
+
+.ac-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 220px;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--ac-surface);
+  border: var(--ac-hairline);
+  box-shadow: var(--ac-shadow-soft);
+  text-decoration: none;
+  color: var(--ac-text);
+}
+
+.ac-tile:hover {
+  text-decoration: none;
+  transform: scale(1.01);
+}
+
+.ac-tile:first-child {
+  grid-row: span 2;
+  min-height: 456px;
+  background:
+    radial-gradient(600px 280px at 100% 0%, rgba(0, 113, 227, 0.16), transparent 60%),
+    #fff;
+}
+
+.ac-tile__kicker {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ac-primary);
+}
+
+.ac-tile__title {
+  margin-top: 12px;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.ac-tile__text {
+  margin-top: auto;
+  max-width: 28ch;
+  color: var(--ac-text-secondary);
+  line-height: 1.45;
+}
+
+.ac-tile--quiet {
+  background: #fbfbfd;
+}
+
+@media (max-width: 800px) {
+  .ac-home {
+    padding: 40px 20px 56px;
+  }
+
+  .ac-home-grid,
+  .ac-tile:first-child {
+    grid-template-columns: 1fr;
+    grid-row: auto;
+    min-height: 0;
+  }
+}

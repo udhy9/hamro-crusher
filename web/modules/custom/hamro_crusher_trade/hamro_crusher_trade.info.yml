@@ -1,0 +1,7 @@
+name: 'Hamro Crusher Trade'
+type: module
+description: 'Purchase and sale entries with trip, CFT, and piece pricing.'
+core_version_requirement: '^11'
+package: Hamro Crusher
+dependencies:
+  - hamro_crusher_core

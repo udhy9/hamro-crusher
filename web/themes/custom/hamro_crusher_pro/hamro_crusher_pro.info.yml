@@ -1,0 +1,14 @@
+name: 'Hamro Crusher Pro'
+type: theme
+description: 'Royal-cobalt executive ERP for Nepali crusher and aggregate depots.'
+core_version_requirement: '^11'
+base theme: false
+package: Hamro Crusher
+
+libraries:
+  - hamro_crusher_pro/global
+
+regions:
+  content: Content
+  page_top: 'Page top'
+  page_bottom: 'Page bottom'

@@ -1,0 +1,12 @@
+global:
+  version: 2.5
+  css:
+    theme:
+      css/pro.css: {}
+      css/owner.css: {}
+  js:
+    js/shell.js: {}
+    js/datatable.js: {}
+    js/calendar.js: {}
+  dependencies:
+    - core/drupal

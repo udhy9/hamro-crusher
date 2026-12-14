@@ -1,0 +1,66 @@
+{% set path = hc_path|default('') %}
+<div class="hc-app">
+  <aside class="hc-side">
+    <a class="hc-brand" href="/dashboard">
+      <span class="hc-mark">HC</span>
+      <span>
+        <strong>Hamro Crusher</strong>
+        <small>Depot ERP</small>
+      </span>
+    </a>
+    <nav class="hc-nav" aria-label="{{ 'Depot'|t }}">
+      <p class="hc-section" data-i18n="sec.ops">Operations</p>
+      <a class="{{ path starts with '/dashboard' or path == '/' or path starts with '/crusher/home' ? 'is-active' }}" href="/dashboard"><span class="hc-ico">▣</span><span data-i18n="nav.dash">Dashboard</span></a>
+      <a class="{{ path starts with '/crusher/desk' or path starts with '/crusher/sale' or path starts with '/crusher/purchase' or path starts with '/crusher/weighbridge' ? 'is-active' }}" href="/crusher/desk/sale"><span class="hc-ico">⇄</span><span data-i18n="nav.desk">Purchase &amp; sales</span></a>
+      <a class="{{ path starts with '/crusher/yard' or path starts with '/crusher/fleet' ? 'is-active' }}" href="/crusher/yard/fuel"><span class="hc-ico">◉</span><span data-i18n="nav.yard">Fleet, pump &amp; drivers</span></a>
+      <p class="hc-section" data-i18n="sec.fin">Finance</p>
+      <a class="{{ path starts with '/crusher/accounts' or path starts with '/crusher/ledger' ? 'is-active' }}" href="/crusher/accounts"><span class="hc-ico">₹</span><span data-i18n="nav.cash">Cash &amp; credit</span></a>
+      <a class="{{ path starts with '/crusher/reports' or path starts with '/admin/crusher/ird' ? 'is-active' }}" href="/crusher/reports"><span class="hc-ico">▤</span><span data-i18n="nav.reports">Reports &amp; IRD</span></a>
+      <p class="hc-section" data-i18n="sec.sys">System</p>
+      <a class="{{ path starts with '/settings' or path == '/admin' or path starts with '/configuration' or path starts with '/admin/config' ? 'is-active' }}" href="/settings"><span class="hc-ico">⚙</span><span data-i18n="nav.settings">Settings</span></a>
+    </nav>
+  </aside>
+  <div class="hc-main">
+    <header class="hc-top">
+      <div class="hc-history">
+        <button type="button" data-history="back" aria-label="{{ 'Back'|t }}" disabled>←</button>
+        <button type="button" data-history="forward" aria-label="{{ 'Forward'|t }}" disabled>→</button>
+      </div>
+      <div class="hc-tools">
+        <button type="button" class="hc-switch" data-calendar-toggle data-ad="{{ hc_date.ad }}" data-bs="{{ hc_date.bs.formatted }}" aria-label="{{ 'Calendar'|t }}">{{ hc_date.bs.formatted }} BS</button>
+        <button type="button" class="hc-switch" data-lang-toggle aria-label="{{ 'Language'|t }}">🇬🇧 EN</button>
+        <button type="button" class="hc-switch" data-theme-toggle aria-label="{{ 'Appearance'|t }}">🌙</button>
+        <div class="hc-bell">
+          <button type="button" data-bell aria-label="{{ 'Alerts'|t }}">🔔{% if hc_alerts %}<span class="hc-badge-count">{{ hc_alerts|length }}</span>{% endif %}</button>
+          <div class="hc-bell-panel" hidden>
+            {% for alert in hc_alerts %}
+              <article>
+                <a href="{{ alert.url }}"><span data-alert-en>{{ alert.en }}</span><span data-alert-np>{{ alert.np }}</span></a>
+                <button type="button" data-alert-review="{{ alert.id }}" data-i18n="alert.reviewed">Reviewed</button>
+              </article>
+            {% else %}
+              <p data-i18n="alert.empty">No warnings</p>
+            {% endfor %}
+          </div>
+        </div>
+        {% if hc_logged_in %}
+          <div class="hc-account">
+            <button type="button" class="hc-user" data-account aria-label="{{ hc_user }}">{{ hc_user }}</button>
+            <div class="hc-account-panel" hidden>
+              <p><strong>{{ hc_user }}</strong><span class="hc-badge">{{ hc_role }}</span></p>
+              <a href="/user/{{ hc_uid }}" data-i18n="account.profile">My account</a>
+              <a href="/user/{{ hc_uid }}/edit" data-i18n="account.password">Change password</a>
+              <a href="/settings" data-i18n="account.settings">Settings</a>
+              <a class="is-danger" href="{{ hc_logout }}" data-i18n="account.signout">Sign out</a>
+            </div>
+          </div>
+        {% else %}
+          <a class="hc-user" href="/user/login">{{ hc_user }}</a>
+        {% endif %}
+      </div>
+    </header>
+    <main class="hc-content" id="main-content">
+      {{ page.content }}
+    </main>
+  </div>
+</div>

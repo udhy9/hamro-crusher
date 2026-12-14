@@ -42,9 +42,27 @@ final class WeighbridgeConsoleController extends ControllerBase {
       ->sort('created', 'DESC')
       ->range(0, 8)
       ->execute();
-    $tickets = $last
+    $loaded = $last
       ? $this->entityTypeManager()->getStorage('weighbridge_ticket')->loadMultiple($last)
       : [];
+    $tickets = [];
+    foreach ($loaded as $ticket) {
+      if ($ticket === NULL) {
+        continue;
+      }
+      $value = static function ($ticket, string $field): string {
+        return $ticket->hasField($field) ? (string) ($ticket->get($field)->value ?? '') : '';
+      };
+      $tickets[] = [
+        'url' => $ticket->toUrl()->toString(),
+        'label' => (string) ($ticket->label() ?: $value($ticket, 'ticket_no')),
+        'direction' => ucfirst($value($ticket, 'direction')),
+        'net_kg' => $value($ticket, 'net_kg') !== '' ? number_format((float) $value($ticket, 'net_kg'), 2) : '',
+        'net_cft' => $value($ticket, 'net_cft') !== '' ? number_format((float) $value($ticket, 'net_cft'), 2) : '',
+        'royalty' => $value($ticket, 'royalty_slip_no') !== '' ? $value($ticket, 'royalty_slip_no') : '—',
+        'status' => ucfirst($value($ticket, 'status')),
+      ];
+    }
 
     return [
       '#theme' => 'weighbridge_console',

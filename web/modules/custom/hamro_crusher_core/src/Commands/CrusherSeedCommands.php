@@ -71,34 +71,48 @@ final class CrusherSeedCommands extends DrushCommands {
   private function seedMaterials(string|int $plantId): array {
     $storage = $this->entityTypeManager->getStorage('material_item');
     $catalog = [
-      'raw_boulder' => ['Raw Boulder', '40.0000', '850.00'],
-      'riverbed_mix' => ['Riverbed Mix', '41.0000', '900.00'],
-      'agg_10mm' => ['10mm Aggregate', '43.0000', '1850.00'],
-      'agg_20mm' => ['20mm Aggregate', '42.5000', '1750.00'],
-      'agg_40mm' => ['40mm Aggregate', '42.0000', '1600.00'],
-      'crusher_dust' => ['Crusher Dust', '38.0000', '950.00'],
-      'wmm' => ['WMM', '44.0000', '1400.00'],
+      'BALUWA-PLASTER' => ['baluwa', 'Plaster Sand', 'वालुवा', 'Plaster', 'Fine', 'cft', '36.0000', '2200.00', '1800'],
+      'BALUWA-WASH' => ['baluwa', 'Wash Sand', 'वालुवा', 'Wash Sand', 'Fine', 'cft', '37.0000', '2400.00', '2400'],
+      'BALUWA-DWASH' => ['baluwa', 'Double Wash Sand', 'वालुवा', 'Double Wash', 'Fine', 'cft', '37.5000', '2800.00', '900'],
+      'BALUWA-CRUSH' => ['baluwa', 'Crusher Sand', 'वालुवा', 'Crusher', 'Coarse', 'cft', '38.0000', '1800.00', '3200'],
+      'RODA-DHA-20' => ['roda', 'Dhading Roda 20mm', 'रोडा', 'Dhading (Black)', '20mm', 'trip', '42.5000', '1750.00', '4100'],
+      'RODA-MEL-30' => ['roda', 'Melamchi Roda 30mm', 'रोडा', 'Melamchi (Brown)', '30mm', 'trip', '42.0000', '1650.00', '2600'],
+      'RODA-NUW-25' => ['roda', 'Nuwakot Roda 25mm', 'रोडा', 'Nuwakot', '25mm', 'cft', '42.2000', '1700.00', '1900'],
+      'CHIPS-DHA' => ['chips', 'Dhading Chips', 'चिप्स', 'Dhading', 'Standard', 'trip', '40.0000', '2100.00', '1500'],
+      'CHIPS-MEL' => ['chips', 'Melamchi Chips', 'चिप्स', 'Melamchi', 'Standard', 'cft', '40.5000', '2200.00', '980'],
+      'ITTA-LOCAL' => ['itta', 'Local Brick', 'इट्टा', 'Local', 'Standard unit', 'piece', '0.0000', '22.00', '12000'],
+      'ITTA-CHINESE' => ['itta', 'Local Chinese Brick', 'इट्टा', 'Local Chinese', 'Standard unit', 'piece', '0.0000', '28.00', '8000'],
+      'BASE' => ['base', 'Road Base', 'बेस', 'Standard Base', 'Graded', 'cft', '44.0000', '1400.00', '2200'],
+      'SUBBASE' => ['sub_base', 'Sub-Base', 'सब-बेस', 'Standard Sub-Base', 'Graded', 'cft', '43.0000', '1200.00', '1800'],
+      'DHUNGA' => ['dhunga', 'Quarry Boulder', 'ढुङ्गा', 'Quarry / riverbed', 'Raw', 'trip', '40.0000', '850.00', '5000'],
+      'NATURAL' => ['natural', 'Natural Riverbed Mix', 'नेचुरल', 'Riverbed', 'Uncrushed mix', 'trip', '41.0000', '900.00', '1600'],
     ];
     $out = [];
-    foreach ($catalog as $type => [$name, $density, $rate]) {
-      $existing = $storage->loadByProperties(['sku' => 'MAT-' . strtoupper($type)]);
+    foreach ($catalog as $sku => [$type, $name, $ne, $origin, $size, $mode, $density, $rate, $stockCft]) {
+      $existing = $storage->loadByProperties(['sku' => 'MAT-' . $sku]);
       if ($existing) {
-        $out[$type] = reset($existing);
+        $out[$sku] = reset($existing);
         continue;
       }
+      $densityFloat = (float) $density;
+      $stock = (float) $stockCft;
       $entity = $storage->create([
         'name' => $name,
-        'sku' => 'MAT-' . strtoupper($type),
+        'name_ne' => $ne,
+        'origin' => $origin,
+        'size_grade' => $size,
+        'billing_mode' => $mode,
+        'sku' => 'MAT-' . $sku,
         'material_type' => $type,
         'plant' => $plantId,
-        'kg_per_cft' => $density,
-        'live_stock_kg' => '125000.000',
-        'live_stock_cft' => (string) round(125000 / (float) $density, 3),
+        'kg_per_cft' => $densityFloat > 0 ? $density : '1.0000',
+        'live_stock_cft' => (string) $stock,
+        'live_stock_kg' => $densityFloat > 0 ? (string) round($stock * $densityFloat, 3) : '0.000',
         'sale_rate_npr' => $rate,
         'is_active' => TRUE,
       ]);
       $entity->save();
-      $out[$type] = $entity;
+      $out[$sku] = $entity;
     }
     $this->logger()->notice(dt('Materials: @n', ['@n' => count($out)]));
     return $out;
@@ -110,8 +124,9 @@ final class CrusherSeedCommands extends DrushCommands {
   private function seedFleet(string|int $plantId): array {
     $storage = $this->entityTypeManager->getStorage('fleet_machinery');
     $rows = [
-      ['Tipper Ba 1 Ja 4501', 'tipper', 'Ba 1 Ja 4501', '8500.000', '8.50', '350.00'],
-      ['Tipper Ba 2 Ja 2208', 'tipper', 'Ba 2 Ja 2208', '8200.000', '8.00', '320.00'],
+      ['Tipper Ba 1 Ja 4501', 'tipper', 'Ba 1 Ja 4501', '8500.000', '8.50', '450.00'],
+      ['Nissan Ba 3 Cha 1180', 'nissan', 'Ba 3 Cha 1180', '3200.000', '6.00', '180.00'],
+      ['Tipper Ba 2 Ja 2208', 'tipper', 'Ba 2 Ja 2208', '8200.000', '8.00', '420.00'],
       ['Excavator EX-200', 'excavator', 'EX-200', '0.000', '18.00', '0.00'],
       ['Wheel Loader WL-01', 'loader', 'WL-01', '0.000', '12.00', '0.00'],
       ['Jaw Crusher JC-36', 'crusher', 'JC-36', '0.000', '22.00', '0.00'],
@@ -259,6 +274,88 @@ final class CrusherSeedCommands extends DrushCommands {
         ]);
         $invoice->save();
         $this->logger()->notice(dt('Sample draft IRD invoice INV-DEMO-DRAFT'));
+      }
+    }
+
+    $this->seedDepotActivity();
+  }
+
+  /**
+   * Sample purchases, sales, fuel, and salary so the dashboard has a year of shape.
+   */
+  private function seedDepotActivity(): void {
+    if ($this->entityTypeManager->hasDefinition('trade_entry')) {
+      $storage = $this->entityTypeManager->getStorage('trade_entry');
+      $rows = [
+        ['HC-SALE-1', 'sale', 'Himalayan Builders', 'Dhading Roda 20mm', 'tipper', 'Ba 1 Ja 4501', 'trip', 6, 450, 0, 0, 9200, 0, 'paid', '-2 days'],
+        ['HC-SALE-2', 'sale', 'Melamchi Road Project', 'Wash Sand', 'nissan', 'Ba 3 Cha 1180', 'cft', 3, 180, 0, 0, 42, 0, 'partial', '-12 days'],
+        ['HC-SALE-3', 'sale', 'Nuwakot Housing', 'Local Brick', 'tipper', 'Ba 2 Ja 2208', 'piece', 0, 0, 0, 4000, 22, 0, 'credit', '-40 days'],
+        ['HC-SALE-4', 'sale', 'Tokha Municipality', 'Road Base', 'tipper', 'Ba 1 Ja 4501', 'cft', 5, 450, 0, 0, 38, 5000, 'paid', '-70 days'],
+        ['HC-PUR-1', 'purchase', 'Dhading Quarry', 'Quarry Boulder', 'tipper', 'Na 5 Kha 221', 'trip', 8, 450, 0, 0, 6500, 0, 'paid', '-3 days'],
+        ['HC-PUR-2', 'purchase', 'Melamchi Riverbed', 'Natural Riverbed Mix', 'nissan', 'Ba 3 Cha 1180', 'cft', 4, 180, 0, 0, 18, 0, 'credit', '-25 days'],
+        ['HC-PUR-3', 'purchase', 'Bhaktapur Kiln', 'Local Chinese Brick', 'tractor', 'Na 2 Ta 90', 'piece', 0, 0, 0, 8000, 18, 0, 'paid', '-55 days'],
+      ];
+      foreach ($rows as [$title, $kind, $party, $material, $vehicle, $plate, $mode, $trips, $cft, $manual, $pieces, $rate, $discount, $status, $when]) {
+        if ($storage->loadByProperties(['title' => $title])) {
+          continue;
+        }
+        $quote = \Drupal::service('hamro_crusher_core.pricing')->quote($mode, (float) $trips, (float) $rate, (float) $cft, (float) $manual, (float) $pieces, (float) $discount, $kind === 'sale');
+        $storage->create([
+          'title' => $title,
+          'entry_kind' => $kind,
+          'party_name' => $party,
+          'material_label' => $material,
+          'vehicle_type' => $vehicle,
+          'vehicle_no' => $plate,
+          'pricing_mode' => $mode,
+          'trips' => $trips,
+          'vehicle_cft' => $cft,
+          'manual_cft' => $manual,
+          'pieces' => $pieces,
+          'rate' => $rate,
+          'discount' => $discount,
+          'quantity' => $quote['quantity'],
+          'total_npr' => $quote['total'],
+          'vat_applied' => $kind === 'sale',
+          'payment_status' => $status,
+          'royalty_slip' => 'BNP-' . substr($title, -1),
+          'uid' => 1,
+          'created' => strtotime($when),
+        ])->save();
+      }
+    }
+
+    if ($this->entityTypeManager->hasDefinition('plant_expense')) {
+      $storage = $this->entityTypeManager->getStorage('plant_expense');
+      $rows = [
+        ['HC-FUEL-1', 'fuel', 'Tipper Ba 1 Ja 4501', 'Nepal Oil Corporation', 'Diesel', 180, 168, 12000, 12480, 2.67, 30240, '-1 day'],
+        ['HC-FUEL-2', 'fuel', 'Excavator', 'Local pump', 'Diesel', 90, 168, 410, 455, 0, 15120, '-18 days'],
+        ['HC-SVC-1', 'service', 'Jaw crusher', 'Budhanilkantha Workshop', 'Engine oil and bearings', 0, 0, 0, 0, 0, 28500, '-8 days'],
+        ['HC-PAY-1', 'payroll', 'Tipper Ba 1 Ja 4501', 'Mangsir', 'Net after peski', 0, 0, 0, 0, 0, 42000, '-6 days'],
+      ];
+      foreach ($rows as [$title, $kind, $vehicle, $who, $detail, $liters, $rate, $open, $close, $mileage, $amount, $when]) {
+        if ($storage->loadByProperties(['title' => $title])) {
+          continue;
+        }
+        $storage->create([
+          'title' => $title,
+          'expense_kind' => $kind,
+          'vehicle_label' => $vehicle,
+          'counterparty' => $who,
+          'detail' => $detail,
+          'liters' => $liters,
+          'rate' => $rate,
+          'opening_reading' => $open,
+          'closing_reading' => $close,
+          'mileage' => $mileage,
+          'amount_npr' => $amount,
+          'driver_name' => $kind === 'payroll' ? 'Ram Bahadur' : '',
+          'base_salary' => $kind === 'payroll' ? 35000 : 0,
+          'bhatta' => $kind === 'payroll' ? 12000 : 0,
+          'peski' => $kind === 'payroll' ? 5000 : 0,
+          'uid' => 1,
+          'created' => strtotime($when),
+        ])->save();
       }
     }
   }

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html{{ html_attributes }}>
+  <head>
+    <link rel="icon" type="image/svg+xml" href="{{ base_path }}{{ directory }}/assets/favicon.svg">
+    <link rel="alternate icon" type="image/x-icon" href="{{ base_path }}{{ directory }}/assets/favicon.ico">
+    <link rel="apple-touch-icon" href="{{ base_path }}{{ directory }}/assets/apple-touch-icon.png">
+    <script>
+      try {
+        var storedLayout = localStorage.getItem('hc-layout');
+        var layout = storedLayout || document.documentElement.getAttribute('data-layout') || 'vertical';
+        if (layout === 'horizontal') document.documentElement.classList.add('hc-horizontal');
+        if (localStorage.getItem('hc-theme') === 'dark') document.documentElement.classList.add('hc-dark');
+      } catch (e) {}
+    </script>
+    <head-placeholder token="{{ placeholder_token }}">
+    <title>{{ head_title|safe_join(' | ') }}</title>
+    <css-placeholder token="{{ placeholder_token }}">
+    <js-placeholder token="{{ placeholder_token }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  </head>
+  <body{{ attributes }}>
+    {{ page_top }}
+    {{ page }}
+    {{ page_bottom }}
+    <js-bottom-placeholder token="{{ placeholder_token }}">
+  </body>
+</html>

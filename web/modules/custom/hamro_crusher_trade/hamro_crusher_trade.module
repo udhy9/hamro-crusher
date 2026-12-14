@@ -1,0 +1,8 @@
+<?php
+
+/**
+ * @file
+ * Purchase and sale entries.
+ */
+
+declare(strict_types=1);

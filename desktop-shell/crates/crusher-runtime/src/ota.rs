@@ -158,7 +158,7 @@ pub async fn apply_update(app_paths: &AppPaths) -> Result<String, OtaError> {
   }
 
   // 2) Snapshot current custom code for rollback.
-  let web = resolve_web_root();
+  let web = resolve_web_root(None);
   snapshot_custom(&web, &app_paths.previous_dir)?;
 
   // 3) Download bundle to releases/
@@ -377,14 +377,7 @@ fn run_drush(web: &Path, args: &[&str]) -> Result<(), OtaError> {
 }
 
 fn which_bin(bin: &str) -> Option<PathBuf> {
-  let path = std::env::var_os("PATH")?;
-  for dir in std::env::split_paths(&path) {
-    let c = dir.join(bin);
-    if c.is_file() {
-      return Some(c);
-    }
-  }
-  None
+  crate::server::which(bin)
 }
 
 /// Write a tiny status file the Drupal OTA module can read.

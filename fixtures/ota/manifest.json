@@ -1,8 +1,7 @@
 {
-  "version": "0.3.0",
-  "notes": "Hamro Crusher Phase 3 scaffold — mock CDN. Bump version to exercise OTA apply.",
-  "bundle_url": "file://./fixtures/ota/hamro-crusher-0.3.0.tar.gz",
+  "version": "1.0.0",
+  "released_at": "2026-12-14T12:00:00Z",
   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-  "signature": null,
-  "min_version": "0.2.0"
+  "changelog": "Hamro Crusher v1.0.0 is the current release.",
+  "download_url": "http://163.47.151.136/ota/hamro-crusher/hamro-crusher-v1.0.0.zip"
 }

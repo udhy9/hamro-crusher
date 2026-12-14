@@ -1,0 +1,16 @@
+hamro_crusher_fleet.board:
+  path: '/crusher/fleet'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_fleet\Controller\FleetController::board'
+    _title: 'Fleet and expenses'
+  requirements:
+    _permission: 'view plant expense'
+
+hamro_crusher_fleet.add:
+  path: '/crusher/fleet/add/{expense_kind}'
+  defaults:
+    _form: '\Drupal\hamro_crusher_fleet\Form\PlantExpenseForm'
+    _title: 'Record expense'
+  requirements:
+    _permission: 'create plant expense'
+    expense_kind: 'fuel|service|payroll|general|repair'

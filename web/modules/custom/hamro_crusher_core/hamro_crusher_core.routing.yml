@@ -1,10 +1,147 @@
+hamro_crusher_core.home:
+  path: '/crusher/home'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\HomeController::home'
+    _title: 'Hamro Crusher'
+  requirements:
+    _access: 'TRUE'
+
+hamro_crusher_core.dashboard:
+  path: '/dashboard'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\HomeController::home'
+    _title: 'Dashboard'
+  requirements:
+    _access: 'TRUE'
+
+hamro_crusher_core.desk:
+  path: '/crusher/desk/{tab}'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\WorkspaceController::desk'
+    _title: 'Purchase and sales'
+    tab: sale
+  requirements:
+    _permission: 'access crusher overview'
+    tab: 'sale|purchase|bridge|returns|crush'
+
+hamro_crusher_core.yard:
+  path: '/crusher/yard/{tab}'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\WorkspaceController::yard'
+    _title: 'Fleet, pump and drivers'
+    tab: fuel
+  requirements:
+    _permission: 'access crusher overview'
+    tab: 'fuel|service|salary|vehicles|pump-report|bhada'
+
+hamro_crusher_core.accounts:
+  path: '/crusher/accounts'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\FinanceController::page'
+    _title: 'Cash and credit'
+    tab: audit
+  requirements:
+    _permission: 'access crusher overview'
+
+hamro_crusher_core.accounts_tab:
+  path: '/crusher/accounts/{tab}'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\FinanceController::page'
+    _title: 'Cash and credit'
+    tab: audit
+  requirements:
+    _permission: 'access crusher overview'
+    tab: 'audit|profit|daybook|flow|ledger'
+
+hamro_crusher_core.alert_review:
+  path: '/crusher/alerts/review'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\FinanceController::review'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+  methods: [POST]
+
+hamro_crusher_core.ui_pref:
+  path: '/crusher/ui-preference'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\WorkspaceController::preference'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+  methods: [GET, POST]
+
+hamro_crusher_core.account_password:
+  path: '/account/password'
+  defaults:
+    _form: '\Drupal\hamro_crusher_core\Form\AccountPasswordForm'
+    _title: 'Change password'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+
+hamro_crusher_core.account_preferences:
+  path: '/account/preferences'
+  defaults:
+    _form: '\Drupal\hamro_crusher_core\Form\AccountPreferencesForm'
+    _title: 'Preferences'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+
+hamro_crusher_core.reports:
+  path: '/crusher/reports'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\WorkspaceController::reports'
+    _title: 'Reports and IRD'
+  requirements:
+    _permission: 'access crusher overview'
+
 hamro_crusher_core.admin_overview:
   path: '/admin/crusher'
   defaults:
-    _controller: '\Drupal\system\Controller\SystemController::systemAdminMenuBlockPage'
+    _controller: '\Drupal\hamro_crusher_core\Controller\HubController::page'
     _title: 'Crusher ERP'
+    section: erp
   requirements:
     _permission: 'access crusher overview'
+
+hamro_crusher_core.erp_alias:
+  path: '/admin/crusher-erp'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\HubController::page'
+    _title: 'Crusher ERP'
+    section: erp
+  requirements:
+    _permission: 'access crusher overview'
+
+hamro_crusher_core.settings:
+  path: '/settings'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\SettingsController::page'
+    _title: 'Settings'
+  requirements:
+    _permission: 'access administration pages'
+
+hamro_crusher_core.configuration:
+  path: '/configuration'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\SettingsController::page'
+    _title: 'Settings'
+  requirements:
+    _permission: 'access administration pages'
+
+hamro_crusher_core.staff:
+  path: '/settings/staff'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\SettingsController::staff'
+    _title: 'Staff and roles'
+  requirements:
+    _permission: 'administer users'
+
+hamro_crusher_core.developer:
+  path: '/settings/developer'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\SettingsController::developer'
+    _title: 'Developer tools'
+  requirements:
+    _permission: 'administer site configuration'
 
 hamro_crusher_core.health:
   path: '/health'
