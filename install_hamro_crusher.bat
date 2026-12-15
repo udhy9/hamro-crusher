@@ -2,12 +2,8 @@
 setlocal enabledelayedexpansion
 title Hamro Crusher Management System - Windows setup
 
-echo ============================================================================
-echo   Hamro Crusher Management System
-echo   Send your friend this WHOLE folder, not only this file.
-echo   They unzip it and double-click install_hamro_crusher.bat.
-echo   The first run needs an internet connection.
-echo ============================================================================
+echo Hamro Crusher
+echo Setup is starting. An internet connection is required.
 echo.
 
 set "APP_DIR=%~dp0"
@@ -15,20 +11,18 @@ set "DATA_DIR=%LOCALAPPDATA%\HamroCrusher\data"
 set "BACKUP_DIR=%LOCALAPPDATA%\HamroCrusher\backups"
 
 if not exist "%APP_DIR%composer.json" goto :missing_folder
-if not exist "%APP_DIR%web\index.php" goto :missing_folder
-if not exist "%APP_DIR%web\.ht.router.php" goto :missing_folder
 
 if not exist "%DATA_DIR%" mkdir "%DATA_DIR%"
 if not exist "%BACKUP_DIR%" mkdir "%BACKUP_DIR%"
 if not exist "%DATA_DIR%\private" mkdir "%DATA_DIR%\private"
 if not exist "%DATA_DIR%\config-sync" mkdir "%DATA_DIR%\config-sync"
 
-echo [1/6] Checking PHP 8.3 and Composer...
+echo [1/6] PHP and Composer
 call :refresh_path
 set "PHP_EXE="
 for /f "delims=" %%P in ('where php 2^>nul') do if not defined PHP_EXE set "PHP_EXE=%%P"
 if not defined PHP_EXE (
-  echo Installing PHP 8.3. If Windows asks for permission, choose Yes.
+  echo Installing PHP 8.3. Approve the Windows prompt if it appears.
   where winget >nul 2>nul || goto :no_winget
   winget install --id PHP.PHP.8.3 -e --disable-interactivity --accept-package-agreements --accept-source-agreements
   call :refresh_path
@@ -51,10 +45,12 @@ if not defined COMPOSER_EXE goto :no_composer
 
 call :enable_extensions
 
-echo [2/6] Installing the program files...
+echo [2/6] Program files
 cd /d "%APP_DIR%"
 call "!COMPOSER_EXE!" install --no-interaction --prefer-dist --optimize-autoloader
 if errorlevel 1 goto :composer_failed
+if not exist "%APP_DIR%web\index.php" goto :composer_failed
+if not exist "%APP_DIR%web\.ht.router.php" goto :composer_failed
 
 where node >nul 2>nul
 if not errorlevel 1 (
@@ -65,7 +61,7 @@ if not errorlevel 1 (
     popd
   )
 ) else (
-  echo Node.js is not installed. The screens are already built, so setup continues.
+  echo Node.js was not found. Continuing.
 )
 
 set "CRUSHER_DATA_DIR=%DATA_DIR%"
@@ -74,14 +70,14 @@ set "HC_APP_WEB=%APP_DIR%web"
 set "HC_PHP=%PHP_EXE%"
 attrib -R "%APP_DIR%web\sites\default\settings.php" >nul 2>&1
 
-echo [3/6] Preparing the depot database...
+echo [3/6] Database
 set "FRESH=0"
 if not exist "%DATA_DIR%\hamro_crusher.sqlite" set "FRESH=1"
 if "!FRESH!"=="1" (
   call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" site:install minimal --site-name="Hamro Crusher Management System" --account-name=admin --account-pass=HamroCrusher@2083 -y
   if errorlevel 1 goto :install_failed
 ) else (
-  echo Existing depot data found. The saved sign-in is unchanged.
+  echo Existing data found. The current sign-in is unchanged.
 )
 
 call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" theme:enable hamro_crusher_pro -y || goto :drush_failed
@@ -95,26 +91,24 @@ call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" config:set system.perfo
 call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" config:set system.performance js.preprocess 0 -y || goto :drush_failed
 call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" cr || goto :drush_failed
 
-echo [4/6] Creating the launcher and a desktop shortcut...
+echo [4/6] Shortcut
 call :write_launcher
 
-echo [5/6] Starting Hamro Crusher when Windows signs in...
+echo [5/6] Sign-in startup
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "HamroCrusherManagementSystem" /t REG_SZ /d "wscript.exe \"%LOCALAPPDATA%\HamroCrusher\launch_hamro_crusher.vbs\"" /f >nul
 
-echo [6/6] Opening the dashboard...
+echo [6/6] Opening the dashboard
 call "%LOCALAPPDATA%\HamroCrusher\start_hamro_crusher.bat"
 
 echo.
 echo Done.
-echo Open: http://127.0.0.1:8899/dashboard
+echo Dashboard: http://127.0.0.1:8899/dashboard
 if "!FRESH!"=="1" (
   echo Sign in: admin
   echo Password: HamroCrusher@2083
-  echo Change this password after the first sign-in.
 ) else (
-  echo Sign in with the account already saved in this depot.
+  echo Sign in with the account already on this computer.
 )
-echo A desktop shortcut named "Hamro Crusher" opens it again later.
 pause
 exit /b 0
 
@@ -177,46 +171,45 @@ exit /b 0
 
 :missing_folder
 echo.
-echo This installer has to stay inside the Hamro Crusher folder.
-echo Zip the whole folder and send that to your friend.
-echo They unzip it, then double-click install_hamro_crusher.bat.
+echo Setup stopped. composer.json was not found next to this installer.
+echo Run install_hamro_crusher.bat from the project folder.
 pause
 exit /b 1
 
 :no_winget
 echo.
 echo PHP is not installed, and winget was not found.
-echo Install "App Installer" from the Microsoft Store, then run this file again.
+echo Install App Installer from the Microsoft Store, then run this setup again.
 pause
 exit /b 1
 
 :no_php
 echo.
-echo PHP 8.3 could not be installed. Install PHP 8.3, then run this file again.
+echo PHP 8.3 could not be installed. Install PHP 8.3, then run this setup again.
 pause
 exit /b 1
 
 :no_composer
 echo.
-echo Composer could not be installed. Check the internet connection and run this file again.
+echo Composer could not be installed. Check the internet connection, then run this setup again.
 pause
 exit /b 1
 
 :composer_failed
 echo.
-echo The program files did not download. Check the internet connection and run this file again.
+echo Program files could not be downloaded. Check the internet connection, then run this setup again.
 pause
 exit /b 1
 
 :install_failed
 echo.
-echo The database could not be created. Check the messages above, then run this file again.
+echo The database could not be created. Review the messages above, then run this setup again.
 del /f /q "%DATA_DIR%\hamro_crusher.sqlite" >nul 2>&1
 pause
 exit /b 1
 
 :drush_failed
 echo.
-echo Setup stopped while turning on the depot screens. Run this file again.
+echo Setup stopped while configuring the application. Run this setup again.
 pause
 exit /b 1
