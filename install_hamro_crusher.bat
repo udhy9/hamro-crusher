@@ -33,6 +33,7 @@ if not defined PHP_EXE (
 if not defined PHP_EXE call :search_php
 if not defined PHP_EXE goto :no_php
 echo Using !PHP_EXE!
+set "HC_PHP=!PHP_EXE!"
 for %%D in ("!PHP_EXE!") do set "PATH=%%~dpD;%PATH%"
 
 set "COMPOSER_EXE="
@@ -54,6 +55,8 @@ call "!COMPOSER_EXE!" install --no-interaction --prefer-dist --optimize-autoload
 if errorlevel 1 goto :composer_failed
 if not exist "%APP_DIR%web\index.php" goto :composer_failed
 if not exist "%APP_DIR%web\.ht.router.php" goto :composer_failed
+powershell -NoProfile -ExecutionPolicy Bypass -File "%APP_DIR%scripts\patch-drush-windows.ps1"
+if errorlevel 1 goto :drush_failed
 
 where node >nul 2>nul
 if not errorlevel 1 (
@@ -144,7 +147,10 @@ exit /b 0
 
 :write_settings
 if not exist "%APP_DIR%web\sites\default" mkdir "%APP_DIR%web\sites\default"
-if "!HC_SALT!"=="" for /f "delims=" %%S in ('"!PHP_EXE!" -r "echo bin2hex(random_bytes(32));"') do set "HC_SALT=%%S"
+if "!HC_SALT!"=="" (
+  "!PHP_EXE!" -r "echo bin2hex(random_bytes(32));" > "%TEMP%\hc-salt.txt" 2>nul
+  set /p HC_SALT=<"%TEMP%\hc-salt.txt"
+)
 set "HC_SETTINGS_TPL=%APP_DIR%scripts\settings.windows.php"
 set "HC_SETTINGS_OUT=%APP_DIR%web\sites\default\settings.php"
 attrib -R "%APP_DIR%web\sites\default\settings.php" >nul 2>&1
@@ -153,7 +159,8 @@ exit /b 0
 
 :enable_extensions
 set "PHP_INI="
-for /f "delims=" %%I in ('"!PHP_EXE!" -r "echo php_ini_loaded_file();"') do set "PHP_INI=%%I"
+"!PHP_EXE!" -r "echo (php_ini_loaded_file() ?: '');" > "%TEMP%\hc-phpini.txt" 2>nul
+set /p PHP_INI=<"%TEMP%\hc-phpini.txt"
 if "!PHP_INI!"=="" (
   for %%D in ("!PHP_EXE!") do set "PHP_DIR=%%~dpD"
   if exist "!PHP_DIR!php.ini-production" (
