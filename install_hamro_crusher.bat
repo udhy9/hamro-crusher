@@ -20,16 +20,19 @@ if not exist "%DATA_DIR%\config-sync" mkdir "%DATA_DIR%\config-sync"
 echo [1/6] PHP and Composer
 call :refresh_path
 set "PHP_EXE="
-for /f "delims=" %%P in ('where php 2^>nul') do if not defined PHP_EXE set "PHP_EXE=%%P"
+call :pick_php "C:\php\php.exe"
+if not defined PHP_EXE for /f "delims=" %%P in ('where php 2^>nul') do call :pick_php "%%P"
 if not defined PHP_EXE (
   echo Installing PHP 8.3. Approve the Windows prompt if it appears.
   where winget >nul 2>nul || goto :no_winget
   winget install --id PHP.PHP.8.3 -e --disable-interactivity --accept-package-agreements --accept-source-agreements
   call :refresh_path
-  for /f "delims=" %%P in ('where php 2^>nul') do if not defined PHP_EXE set "PHP_EXE=%%P"
+  call :pick_php "C:\php\php.exe"
+  for /f "delims=" %%P in ('where php 2^>nul') do call :pick_php "%%P"
 )
 if not defined PHP_EXE call :search_php
 if not defined PHP_EXE goto :no_php
+echo Using !PHP_EXE!
 for %%D in ("!PHP_EXE!") do set "PATH=%%~dpD;%PATH%"
 
 set "COMPOSER_EXE="
@@ -73,23 +76,27 @@ attrib -R "%APP_DIR%web\sites\default\settings.php" >nul 2>&1
 echo [3/6] Database
 set "FRESH=0"
 if not exist "%DATA_DIR%\hamro_crusher.sqlite" set "FRESH=1"
+set "DB_FWD=!DATA_DIR:\=/!/hamro_crusher.sqlite"
+if not exist "%APP_DIR%web\sites\default\settings.php" call :write_settings
 if "!FRESH!"=="1" (
-  call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" site:install minimal --site-name="Hamro Crusher Management System" --account-name=admin --account-pass=HamroCrusher@2083 -y
+  call :write_settings
+  call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" site:install minimal --db-url="sqlite://localhost/!DB_FWD!?module=sqlite" --site-name="Hamro Crusher Management System" --account-name=admin --account-pass=HamroCrusher@2083 -y
   if errorlevel 1 goto :install_failed
+  call :write_settings
 ) else (
   echo Existing data found. The current sign-in is unchanged.
 )
 
-call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" theme:enable hamro_crusher_pro -y || goto :drush_failed
-call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" config:set system.theme default hamro_crusher_pro -y || goto :drush_failed
-call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" config:set system.theme admin hamro_crusher_pro -y || goto :drush_failed
-call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" en hamro_crusher_core hamro_crusher_weighbridge hamro_crusher_production hamro_crusher_ird_billing hamro_crusher_ota hamro_crusher_extensibility hamro_crusher_trade hamro_crusher_fleet -y || goto :drush_failed
-call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" updb -y || goto :drush_failed
-call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" hamro-crusher:seed-demo -y || goto :drush_failed
-call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" config:set system.site page.front /dashboard -y || goto :drush_failed
-call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" config:set system.performance css.preprocess 0 -y || goto :drush_failed
-call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" config:set system.performance js.preprocess 0 -y || goto :drush_failed
-call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" cr || goto :drush_failed
+call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" theme:enable hamro_crusher_pro -y || goto :drush_failed
+call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" config:set system.theme default hamro_crusher_pro -y || goto :drush_failed
+call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" config:set system.theme admin hamro_crusher_pro -y || goto :drush_failed
+call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" en hamro_crusher_core hamro_crusher_weighbridge hamro_crusher_production hamro_crusher_ird_billing hamro_crusher_ota hamro_crusher_extensibility hamro_crusher_trade hamro_crusher_fleet -y || goto :drush_failed
+call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" updb -y || goto :drush_failed
+call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" hamro-crusher:seed-demo -y || goto :drush_failed
+call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" config:set system.site page.front /dashboard -y || goto :drush_failed
+call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" config:set system.performance css.preprocess 0 -y || goto :drush_failed
+call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" config:set system.performance js.preprocess 0 -y || goto :drush_failed
+call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" cr || goto :drush_failed
 
 echo [4/6] Shortcut
 call :write_launcher
@@ -120,11 +127,28 @@ for /f "tokens=2*" %%A in ('reg query "HKCU\Environment" /v Path 2^>nul') do set
 if defined SYS_PATH set "PATH=%SYS_PATH%;%USER_PATH%;%PATH%"
 exit /b 0
 
+:pick_php
+if defined PHP_EXE exit /b 0
+if not exist "%~1" exit /b 0
+"%~1" -r "exit(PHP_VERSION_ID>=80300?0:1);"
+if errorlevel 1 exit /b 0
+set "PHP_EXE=%~1"
+exit /b 0
+
 :search_php
-for /f "delims=" %%P in ('dir /s /b "%LOCALAPPDATA%\Microsoft\WinGet\Packages\php.exe" 2^>nul') do if not defined PHP_EXE set "PHP_EXE=%%P"
-if not defined PHP_EXE for /f "delims=" %%P in ('dir /s /b "%ProgramFiles%\PHP\php.exe" 2^>nul') do if not defined PHP_EXE set "PHP_EXE=%%P"
-if not defined PHP_EXE if exist "C:\php\php.exe" set "PHP_EXE=C:\php\php.exe"
-if not defined PHP_EXE if exist "C:\tools\php83\php.exe" set "PHP_EXE=C:\tools\php83\php.exe"
+for /f "delims=" %%P in ('dir /s /b "%LOCALAPPDATA%\Microsoft\WinGet\Packages\php.exe" 2^>nul') do call :pick_php "%%P"
+if not defined PHP_EXE for /f "delims=" %%P in ('dir /s /b "%ProgramFiles%\PHP\php.exe" 2^>nul') do call :pick_php "%%P"
+call :pick_php "C:\php\php.exe"
+call :pick_php "C:\tools\php83\php.exe"
+exit /b 0
+
+:write_settings
+if not exist "%APP_DIR%web\sites\default" mkdir "%APP_DIR%web\sites\default"
+if "!HC_SALT!"=="" for /f "delims=" %%S in ('"!PHP_EXE!" -r "echo bin2hex(random_bytes(32));"') do set "HC_SALT=%%S"
+set "HC_SETTINGS_TPL=%APP_DIR%scripts\settings.windows.php"
+set "HC_SETTINGS_OUT=%APP_DIR%web\sites\default\settings.php"
+attrib -R "%APP_DIR%web\sites\default\settings.php" >nul 2>&1
+powershell -NoProfile -Command "$t = Get-Content -Raw -LiteralPath $env:HC_SETTINGS_TPL; $t = $t.Replace('__HASH_SALT__', $env:HC_SALT); [IO.File]::WriteAllText($env:HC_SETTINGS_OUT, $t)"
 exit /b 0
 
 :enable_extensions
