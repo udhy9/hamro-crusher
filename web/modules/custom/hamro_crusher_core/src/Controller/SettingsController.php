@@ -8,12 +8,17 @@ use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Url;
 use Drupal\hamro_crusher_core\Form\PlantSettingsForm;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
 /**
  * White-labeled settings, staff, and a quiet developer page.
  */
 final class SettingsController extends ControllerBase {
+
+  public function denyPasswordReset(): RedirectResponse {
+    return new RedirectResponse('/user/login');
+  }
 
   public function page(): array {
     return [

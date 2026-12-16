@@ -22,6 +22,14 @@ final class SettingsRouteSubscriber extends RouteSubscriberBase {
       $route->setDefault('_title', 'Settings');
       $route->setDefault('_title_callback', NULL);
     }
+    $pass = $collection->get('user.pass');
+    if ($pass !== NULL) {
+      $defaults = $pass->getDefaults();
+      unset($defaults['_form']);
+      $defaults['_controller'] = '\Drupal\hamro_crusher_core\Controller\SettingsController::denyPasswordReset';
+      $defaults['_title'] = 'Sign in';
+      $pass->setDefaults($defaults);
+    }
   }
 
 }

@@ -51,4 +51,38 @@ final class OtaStatusController extends ControllerBase {
     return new JsonResponse($this->checker->check(FALSE));
   }
 
+  /**
+   * Settings-card check. The payload has no server address.
+   */
+  public function settingsCheck(): JsonResponse {
+    return new JsonResponse($this->clientStatus($this->checker->check(FALSE)));
+  }
+
+  /**
+   * Applies a published update, then the browser reloads.
+   */
+  public function settingsInstall(): JsonResponse {
+    $result = $this->coordinator->apply();
+    return new JsonResponse([
+      'ok' => !empty($result['ok']),
+      'message' => (string) ($result['message'] ?? ''),
+    ]);
+  }
+
+  /**
+   * @param array<string, mixed> $result
+   * @return array<string, mixed>
+   */
+  private function clientStatus(array $result): array {
+    $source = (string) ($result['source'] ?? 'none');
+    $online = $source === 'cdn';
+    return [
+      'online' => $online,
+      'update_available' => $online && !empty($result['update_available']),
+      'current' => (string) ($result['current'] ?? ManifestChecker::APP_VERSION),
+      'latest' => (string) ($result['latest'] ?? ''),
+      'notes' => (string) ($result['changelog'] ?? $result['notes'] ?? ''),
+    ];
+  }
+
 }

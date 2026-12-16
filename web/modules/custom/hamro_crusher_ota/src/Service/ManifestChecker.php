@@ -30,7 +30,11 @@ final class ManifestChecker {
    */
   public function check(bool $silent = TRUE): array {
     $configured = (string) (\Drupal::config('hamro_crusher_ota.settings')->get('manifest_url') ?: '');
-    $url = getenv('CRUSHER_OTA_MANIFEST') ?: ($configured !== '' ? $configured : self::MANIFEST_URL);
+    if ($configured === '') {
+      $configured = self::MANIFEST_URL;
+      \Drupal::configFactory()->getEditable('hamro_crusher_ota.settings')->set('manifest_url', $configured)->save();
+    }
+    $url = getenv('CRUSHER_OTA_MANIFEST') ?: $configured;
     $current = getenv('CRUSHER_APP_VERSION') ?: self::APP_VERSION;
 
     try {

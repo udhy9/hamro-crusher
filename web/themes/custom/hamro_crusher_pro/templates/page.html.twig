@@ -1,4 +1,16 @@
 {% set path = hc_path|default('') %}
+{% if not hc_logged_in and path starts with '/user' %}
+<div class="hc-login-screen">
+  <div class="hc-login-card">
+    <div class="hc-login-mark" aria-hidden="true">HC</div>
+    <h1>Hamro Crusher</h1>
+    <p class="hc-login-sub">Sign in to your plant workspace</p>
+    <main class="hc-content" id="main-content">
+      {{ page.content }}
+    </main>
+  </div>
+</div>
+{% else %}
 <div class="hc-app">
   <aside class="hc-side">
     <a class="hc-brand" href="/dashboard">
@@ -65,3 +77,4 @@
     </main>
   </div>
 </div>
+{% endif %}

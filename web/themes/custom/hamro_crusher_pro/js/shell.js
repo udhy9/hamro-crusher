@@ -642,6 +642,22 @@
     }
   });
 
+  document.querySelectorAll('.hc-secret').forEach((secret) => {
+    const input = secret.querySelector('input');
+    const reveal = secret.querySelector('.hc-reveal');
+    if (!input || !reveal) {
+      return;
+    }
+    let box = input.parentElement;
+    if (!box || !box.classList.contains('hc-secret-box')) {
+      box = document.createElement('div');
+      box.className = 'hc-secret-box';
+      input.parentElement.insertBefore(box, input);
+      box.appendChild(input);
+    }
+    box.appendChild(reveal);
+  });
+
   document.addEventListener('click', (event) => {
     const reveal = event.target.closest ? event.target.closest('[data-reveal]') : null;
     if (!reveal) {
@@ -651,9 +667,119 @@
     if (!input) {
       return;
     }
+    event.preventDefault();
     const showing = input.type === 'text';
     input.type = showing ? 'password' : 'text';
     reveal.textContent = showing ? 'Show' : 'Hide';
+  });
+
+  function otaToken() {
+    return fetch('/session/token', { credentials: 'same-origin' }).then((response) => response.text()).then((text) => text.trim());
+  }
+
+  function paintOta(card, data, fresh) {
+    if (!card) {
+      return;
+    }
+    const pill = card.querySelector('.hc-ota-pill');
+    const banner = card.querySelector('.hc-ota-banner');
+    const current = data.current || '1.0.0';
+    if (pill) {
+      pill.classList.toggle('is-online', !!data.online);
+      pill.classList.toggle('is-offline', !data.online);
+      pill.textContent = data.online ? '● Server: Online' : '● Server: Offline';
+    }
+    if (!banner) {
+      return;
+    }
+    banner.hidden = false;
+    banner.className = 'hc-ota-banner';
+    banner.replaceChildren();
+    if (!data.online) {
+      banner.classList.add('is-offline');
+      banner.textContent = 'Server is offline — working in local mode on v' + current + '.';
+      return;
+    }
+    if (data.update_available) {
+      banner.classList.add('is-update');
+      const title = document.createElement('strong');
+      title.textContent = 'Version ' + (data.latest || '') + ' is ready.';
+      const notes = document.createElement('p');
+      notes.textContent = data.notes || '';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'hc-ota-install';
+      button.setAttribute('data-ota-install', '1');
+      button.textContent = 'Download & Install Update';
+      banner.append(title, notes, button);
+      return;
+    }
+    banner.classList.add('is-ok');
+    banner.textContent = "✓ You're up to date — Hamro Crusher v" + current + ' is the latest version' + (fresh ? ' (Checked just now).' : '.');
+  }
+
+  document.addEventListener('click', (event) => {
+    const check = event.target.closest ? event.target.closest('[data-ota-check]') : null;
+    if (check) {
+      event.preventDefault();
+      if (check.disabled) {
+        return;
+      }
+      const label = check.textContent;
+      const card = check.closest('.hc-setting-card');
+      const top = window.scrollY;
+      check.disabled = true;
+      check.classList.add('is-busy');
+      check.textContent = 'Checking...';
+      otaToken().then((token) => fetch('/settings/ota/check', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'X-CSRF-Token': token },
+      })).then((response) => {
+        if (!response.ok) {
+          throw new Error('check failed');
+        }
+        return response.json();
+      }).then((data) => {
+        paintOta(card, data, true);
+      }).catch(() => {
+        paintOta(card, { online: false, current: '1.0.0' }, true);
+      }).finally(() => {
+        check.disabled = false;
+        check.classList.remove('is-busy');
+        check.textContent = label || 'Check for Updates';
+        window.scrollTo(0, top);
+      });
+      return;
+    }
+    const install = event.target.closest ? event.target.closest('[data-ota-install]') : null;
+    if (!install || install.disabled) {
+      return;
+    }
+    event.preventDefault();
+    const banner = install.closest('[data-ota-banner]');
+    install.disabled = true;
+    install.textContent = 'Installing...';
+    otaToken().then((token) => fetch('/settings/ota/install', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-CSRF-Token': token },
+    })).then((response) => response.json()).then((data) => {
+      if (data && data.ok) {
+        window.location.reload();
+        return;
+      }
+      install.disabled = false;
+      install.textContent = 'Download & Install Update';
+      if (banner) {
+        const note = document.createElement('p');
+        note.textContent = (data && data.message) || 'The update was not installed.';
+        banner.append(note);
+      }
+    }).catch(() => {
+      install.disabled = false;
+      install.textContent = 'Download & Install Update';
+    });
   });
 
   document.addEventListener('input', (event) => {

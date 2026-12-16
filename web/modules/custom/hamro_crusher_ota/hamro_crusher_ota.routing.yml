@@ -23,4 +23,22 @@ hamro_crusher_ota.api_check:
   methods: [POST]
   requirements:
     _permission: 'administer crusher ota'
-    _csrf_request_header_token: TRUE
+    _csrf_request_header_token: 'TRUE'
+
+hamro_crusher_ota.settings_check:
+  path: '/settings/ota/check'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_ota\Controller\OtaStatusController::settingsCheck'
+  methods: [POST]
+  requirements:
+    _permission: 'access administration pages'
+    _csrf_request_header_token: 'TRUE'
+
+hamro_crusher_ota.settings_install:
+  path: '/settings/ota/install'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_ota\Controller\OtaStatusController::settingsInstall'
+  methods: [POST]
+  requirements:
+    _permission: 'access administration pages'
+    _csrf_request_header_token: 'TRUE'

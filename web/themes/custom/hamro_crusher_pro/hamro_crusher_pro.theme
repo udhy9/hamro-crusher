@@ -192,7 +192,7 @@ function hamro_crusher_pro_form_alter(array &$form, FormStateInterface $form_sta
   if ($form_id === 'hamro_crusher_settings' || !isset($form['actions']['submit'])) {
     return;
   }
-  if (in_array($form_id, ['hamro_crusher_handover', 'hamro_crusher_bhada_payment'], TRUE)) {
+  if (in_array($form_id, ['hamro_crusher_handover', 'hamro_crusher_bhada_payment', 'user_login_form'], TRUE)) {
     return;
   }
   $current = \Drupal::request()->getPathInfo();

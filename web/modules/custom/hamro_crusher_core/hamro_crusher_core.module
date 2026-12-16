@@ -40,6 +40,9 @@ function hamro_crusher_core_menu_local_tasks_alter(array &$data, string $route_n
     'system.admin_index',
     'hamro_crusher_core.settings',
     'hamro_crusher_core.configuration',
+    'user.login',
+    'user.pass',
+    'user.register',
   ];
   if (!in_array($route_name, $settings, TRUE)) {
     return;
@@ -68,6 +71,26 @@ function hamro_crusher_core_form_alter(array &$form, FormStateInterface $form_st
   hamro_crusher_core_mark_dates($form, '');
   if (str_starts_with($form_id, 'material_item_')) {
     hamro_crusher_core_clean_material_numbers($form);
+  }
+  if ($form_id === 'user_login_form') {
+    $form['#attributes']['class'][] = 'hc-login-form';
+    $form['name']['#title'] = t('Username');
+    $form['name']['#description'] = '';
+    $form['pass']['#title'] = t('Password');
+    $form['pass']['#description'] = '';
+    $form['pass']['#prefix'] = '<div class="hc-secret">';
+    $form['pass']['#suffix'] = '<span class="hc-reveal" data-reveal role="button" tabindex="0">Show</span></div>';
+    if (isset($form['actions']['submit'])) {
+      $form['actions']['submit']['#value'] = t('Sign in');
+    }
+    $form['support'] = [
+      '#type' => 'container',
+      '#weight' => 200,
+      '#attributes' => ['class' => ['hc-login-help']],
+      'note' => [
+        '#markup' => 'Forgot your password? Ask your Plant Admin to reset it in Staff &amp; Roles. If you are the Admin, contact the <strong>Mass Pro Support Team</strong> (<a href="mailto:support@masspro.com.np">support@masspro.com.np</a>).',
+      ],
+    ];
   }
 }
 

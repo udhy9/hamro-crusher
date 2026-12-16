@@ -166,40 +166,32 @@ final class PlantSettingsForm extends FormBase {
       '#markup' => '<p><a class="hc-text-link" href="' . Url::fromRoute('hamro_crusher_ird_billing.cbms_status')->toString() . '">Open CBMS sync</a></p>',
     ];
 
-    $sqlite = getenv('CRUSHER_SQLITE') ?: ($this->homeDataDir() . '/hamro_crusher.sqlite');
     $ota = \Drupal::service('hamro_crusher_ota.manifest_checker')->lastStatus();
     $version = (string) ($ota['current'] ?? '1.0.0');
-    $manifest = (string) (\Drupal::config('hamro_crusher_ota.settings')->get('manifest_url') ?: 'http://163.47.151.136/ota/hamro-crusher/manifest.json');
-    $changelog = '';
-    if (!empty($ota['update_available'])) {
-      $note = (string) ($ota['changelog'] ?? $ota['notes'] ?? '');
-      $changelog = '<p class="hc-lead"><strong>v' . htmlspecialchars((string) ($ota['latest'] ?? ''), ENT_QUOTES) . '</strong> ' . htmlspecialchars($note, ENT_QUOTES) . '</p>';
-    }
+    $online = ($ota['source'] ?? '') === 'cdn';
+    $pillClass = $online ? 'hc-ota-pill is-online' : 'hc-ota-pill is-offline';
+    $pillText = $online ? '● Server: Online' : '● Server: Offline';
     $form['backups'] = [
       '#type' => 'container',
-      '#attributes' => ['class' => ['hc-setting-card']],
+      '#attributes' => ['class' => ['hc-setting-card'], 'id' => 'hc-backups'],
     ];
     $form['backups']['heading'] = [
-      '#markup' => '<h2>Backups &amp; OTA updates <span class="hc-badge">v' . htmlspecialchars($version, ENT_QUOTES) . '</span></h2><p class="hc-lead">The plant database stays on this computer. An update backs it up, checks the file, and rolls back if install fails.</p><p class="hc-path">' . htmlspecialchars($sqlite, ENT_QUOTES) . '</p>' . $changelog,
+      '#markup' => '<h2>Backups &amp; OTA updates <span class="hc-badge">v' . htmlspecialchars($version, ENT_QUOTES) . '</span> <span class="' . $pillClass . '" data-ota-pill>' . $pillText . '</span></h2><p class="hc-lead">The plant database stays on this computer. An update backs it up, checks the file, and rolls back if install fails.</p>',
     ];
     $last = (int) $config->get('backup.last');
-    $form['backups']['manifest_url'] = [
-      '#type' => 'textfield',
-      '#title' => $this->t('Update server'),
-      '#default_value' => $manifest,
-      '#description' => $this->t('Rocky Linux manifest. Example: http://163.47.151.136/ota/hamro-crusher/manifest.json'),
-    ];
     $form['backups']['ota_actions'] = [
       '#type' => 'container',
       '#attributes' => ['class' => ['hc-ota-actions']],
     ];
     $form['backups']['ota_actions']['check_update'] = [
-      '#type' => 'submit',
-      '#value' => $this->t('Check for Updates'),
-      '#name' => 'check_update',
-      '#submit' => ['::checkUpdates'],
-      '#limit_validation_errors' => [],
-      '#attributes' => ['class' => ['hc-ota-check']],
+      '#type' => 'html_tag',
+      '#tag' => 'button',
+      '#value' => 'Check for Updates',
+      '#attributes' => [
+        'type' => 'button',
+        'class' => ['hc-ota-check'],
+        'data-ota-check' => '1',
+      ],
     ];
     $form['backups']['ota_actions']['backup_now'] = [
       '#type' => 'submit',
@@ -209,19 +201,7 @@ final class PlantSettingsForm extends FormBase {
       '#limit_validation_errors' => [['backup_dir']],
       '#attributes' => ['class' => ['hc-ota-backup']],
     ];
-    $form['backups']['ota_status'] = [
-      '#markup' => $this->otaStatusMarkup($ota),
-    ];
-    if (!empty($ota['update_available'])) {
-      $form['backups']['install_update'] = [
-        '#type' => 'submit',
-        '#value' => $this->t('Download & Install Update'),
-        '#name' => 'install_update',
-        '#submit' => ['::installUpdate'],
-        '#limit_validation_errors' => [],
-        '#attributes' => ['class' => ['hc-ota-check']],
-      ];
-    }
+    $form['backups']['ota_status'] = $this->otaBanner($ota);
     $form['backups']['backup_dir'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Local / G-Drive backup folder'),
@@ -338,25 +318,59 @@ final class PlantSettingsForm extends FormBase {
 
   /**
    * @param array<string, mixed> $ota
+   * @return array<string, mixed>
    */
-  private function otaStatusMarkup(array $ota): string {
+  private function otaBanner(array $ota): array {
     $source = (string) ($ota['source'] ?? 'none');
-    $checked = !empty($ota['checked_at']) ? date('Y-m-d H:i', (int) $ota['checked_at']) : '';
-    if ($checked === '' && $source === 'none') {
-      return '';
+    $current = (string) ($ota['current'] ?? '1.0.0');
+    $classes = ['hc-ota-banner'];
+    $text = '';
+    $hidden = $source === '' || $source === 'none';
+    $install = FALSE;
+    if (!$hidden && $source !== 'cdn') {
+      $classes[] = 'is-offline';
+      $text = 'Server is offline — working in local mode on v' . $current . '.';
     }
-    $current = htmlspecialchars((string) ($ota['current'] ?? '1.0.0'), ENT_QUOTES);
-    if (!empty($ota['update_available'])) {
-      $latest = htmlspecialchars((string) ($ota['latest'] ?? ''), ENT_QUOTES);
-      $notes = htmlspecialchars((string) ($ota['changelog'] ?? $ota['notes'] ?? ''), ENT_QUOTES);
-      return '<div class="hc-ota-status" data-ota-status><strong>Version ' . $latest . ' is available.</strong><p>' . $notes . '</p></div>';
+    elseif (!$hidden && !empty($ota['update_available'])) {
+      $classes[] = 'is-update';
+      $install = TRUE;
     }
-    if (in_array($source, ['mock-error', 'mock-fallback'], TRUE)) {
-      $when = $checked !== '' ? ' Last checked ' . htmlspecialchars($checked, ENT_QUOTES) . '.' : '';
-      return '<p class="hc-ota-status" data-ota-status>The update server could not be reached. You are on v' . $current . '.' . $when . '</p>';
+    elseif (!$hidden) {
+      $classes[] = 'is-ok';
+      $text = "✓ You're up to date — Hamro Crusher v" . $current . ' is the latest version.';
     }
-    $when = $checked !== '' ? '<p class="hc-micro">Last checked ' . htmlspecialchars($checked, ENT_QUOTES) . '</p>' : '';
-    return '<p class="hc-ota-ok" data-ota-status>You are on the latest version (v' . $current . ')</p>' . $when;
+    $build = [
+      '#type' => 'container',
+      '#attributes' => [
+        'class' => $classes,
+        'data-ota-banner' => '1',
+      ],
+    ];
+    if ($hidden) {
+      $build['#attributes']['hidden'] = 'hidden';
+    }
+    if ($install) {
+      $build['title'] = [
+        '#markup' => '<strong>Version ' . htmlspecialchars((string) ($ota['latest'] ?? ''), ENT_QUOTES) . ' is ready.</strong>',
+      ];
+      $build['notes'] = [
+        '#markup' => '<p>' . htmlspecialchars((string) ($ota['changelog'] ?? $ota['notes'] ?? ''), ENT_QUOTES) . '</p>',
+      ];
+      $build['install'] = [
+        '#type' => 'html_tag',
+        '#tag' => 'button',
+        '#value' => 'Download & Install Update',
+        '#attributes' => [
+          'type' => 'button',
+          'class' => ['hc-ota-install'],
+          'data-ota-install' => '1',
+        ],
+      ];
+    }
+    elseif ($text !== '') {
+      $build['text'] = ['#markup' => htmlspecialchars($text, ENT_QUOTES)];
+    }
+    return $build;
   }
 
   private function isAdmin(): bool {
@@ -364,18 +378,7 @@ final class PlantSettingsForm extends FormBase {
   }
 
   public function checkUpdates(array &$form, FormStateInterface $form_state): void {
-    $result = \Drupal::service('hamro_crusher_ota.manifest_checker')->check(FALSE);
-    $source = (string) ($result['source'] ?? '');
-    if (in_array($source, ['mock-error', 'mock-fallback'], TRUE)) {
-      $this->messenger()->addWarning($this->t('The update server could not be reached. You are on v@version.', ['@version' => $result['current']]));
-    }
-    elseif (!empty($result['update_available'])) {
-      $this->messenger()->addStatus($this->t('Version @v is ready to install.', ['@v' => $result['latest']]));
-    }
-    else {
-      $this->messenger()->addStatus($this->t('You are on v@version. No newer release was found.', ['@version' => $result['current']]));
-    }
-    $form_state->setRedirect('system.admin');
+    \Drupal::service('hamro_crusher_ota.manifest_checker')->check(FALSE);
   }
 
   public function installUpdate(array &$form, FormStateInterface $form_state): void {
@@ -437,10 +440,6 @@ final class PlantSettingsForm extends FormBase {
     $backupDir = trim((string) $form_state->getValue('backup_dir'));
     if ($backupDir !== '') {
       $this->configFactory->getEditable('hamro_crusher.settings')->set('backup_dir', $backupDir)->save();
-    }
-    $manifest = trim((string) $form_state->getValue('manifest_url'));
-    if ($manifest !== '') {
-      $this->configFactory->getEditable('hamro_crusher_ota.settings')->set('manifest_url', $manifest)->save();
     }
     $this->messenger()->addStatus($this->t('Settings saved.'));
   }
