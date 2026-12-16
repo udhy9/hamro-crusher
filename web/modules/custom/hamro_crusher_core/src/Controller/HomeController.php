@@ -62,6 +62,7 @@ final class HomeController extends ControllerBase {
       '#dues' => $this->dues($trades, $dates),
       '#filters' => $filters,
       '#alerts' => \Drupal::service('hamro_crusher_core.alerts')->active(),
+      '#compare' => $this->compare($entries, $dates),
       '#cache' => ['max-age' => 0],
     ];
   }
@@ -540,6 +541,51 @@ final class HomeController extends ControllerBase {
       $expenses,
       static fn ($expense): bool => $window->contains((int) $expense->get('created')->value, $filters),
     ));
+  }
+
+  /**
+   * @param array<int, object> $entries
+   * @return array<string, mixed>
+   */
+  private function compare(array $entries, NepaliDateConverter $dates): array {
+    $sales = 0.0;
+    $purchases = 0.0;
+    $days = [];
+    foreach ($entries as $entry) {
+      $kind = (string) $entry->get('entry_kind')->value;
+      if (!in_array($kind, ['sale', 'purchase'], TRUE)) {
+        continue;
+      }
+      $amount = (float) $entry->get('total_npr')->value;
+      if ($kind === 'sale') {
+        $sales += $amount;
+      }
+      else {
+        $purchases += $amount;
+      }
+      $day = date('j', (int) $entry->get('created')->value);
+      $days[$day][$kind] = ($days[$day][$kind] ?? 0) + $amount;
+    }
+    $max = 1.0;
+    foreach ($days as $row) {
+      $max = max($max, (float) ($row['sale'] ?? 0), (float) ($row['purchase'] ?? 0));
+    }
+    $bars = [];
+    foreach ($days as $day => $row) {
+      $sale = (float) ($row['sale'] ?? 0);
+      $purchase = (float) ($row['purchase'] ?? 0);
+      $bars[] = [
+        'day' => (string) $day,
+        'sales_h' => (int) round($sale / $max * 100),
+        'purchases_h' => (int) round($purchase / $max * 100),
+      ];
+    }
+    return [
+      'sales' => $dates->formatNpr($sales),
+      'purchases' => $dates->formatNpr($purchases),
+      'margin' => $dates->formatNpr($sales - $purchases),
+      'bars' => $bars,
+    ];
   }
 
 }

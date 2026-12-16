@@ -99,6 +99,7 @@ call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" h
 call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" config:set system.site page.front /dashboard -y || goto :drush_failed
 call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" config:set system.performance css.preprocess 0 -y || goto :drush_failed
 call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" config:set system.performance js.preprocess 0 -y || goto :drush_failed
+call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" php:script "%APP_DIR%scripts\finish-install.php" || goto :drush_failed
 call "!PHP_EXE!" "%APP_DIR%vendor\drush\drush\drush.php" --root="%APP_DIR%web" cr || goto :drush_failed
 
 echo [4/6] Shortcut

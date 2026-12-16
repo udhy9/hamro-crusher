@@ -9,7 +9,7 @@
       <a class="hc-filter {{ filters.range == '10' ? 'is-active' }}" href="/dashboard?range=10&amp;pay={{ filters.pay }}" data-i18n="filter.10">Last 10 days</a>
       <a class="hc-filter {{ filters.range == 'month' ? 'is-active' }}" href="/dashboard?range=month&amp;pay={{ filters.pay }}" data-i18n="filter.month">This Nepali month</a>
     </div>
-    <form class="hc-range hc-datebar-form" method="get" action="/dashboard">
+    <form class="hc-range hc-datebar-form" id="hc-range" method="get" action="/dashboard">
       <input type="hidden" name="range" value="custom">
       <input type="hidden" name="pay" value="{{ filters.pay }}">
       <label><span data-i18n="filter.from">From</span><input type="date" name="from" value="{{ filters.from_iso }}" data-range-start aria-label="{{ 'From'|t }}"></label>
@@ -165,6 +165,32 @@
       {% endfor %}
     </ul>
   </article>
+  </section>
+
+  <section class="hc-card hc-compare">
+    <header>
+      Sales vs. Purchases
+      <div class="hc-preset-tray">
+        <a class="hc-filter {{ filters.range == 'today' ? 'is-active' }}" href="/dashboard?range=today&amp;pay={{ filters.pay }}">Today</a>
+        <a class="hc-filter {{ filters.range == '10' ? 'is-active' }}" href="/dashboard?range=10&amp;pay={{ filters.pay }}">Last 10 Days</a>
+        <a class="hc-filter {{ filters.range == 'month' ? 'is-active' }}" href="/dashboard?range=month&amp;pay={{ filters.pay }}">This Nepali Month</a>
+        <a class="hc-filter {{ filters.range == 'custom' ? 'is-active' }}" href="#hc-range">Custom Range</a>
+      </div>
+    </header>
+    <div class="hc-compare-stats">
+      <article><span>Total Sales</span><b>{{ compare.sales }}</b></article>
+      <article><span>Total Purchases</span><b>{{ compare.purchases }}</b></article>
+      <article><span>Net Trading Margin</span><b>{{ compare.margin }}</b></article>
+    </div>
+    <div class="hc-compare-bars">
+      {% for bar in compare.bars %}
+        <div class="hc-compare-col" title="{{ bar.day }}">
+          <span class="is-sale" style="height: {{ bar.sales_h }}%"></span>
+          <span class="is-buy" style="height: {{ bar.purchases_h }}%"></span>
+          <em>{{ bar.day }}</em>
+        </div>
+      {% endfor %}
+    </div>
   </section>
 
   <section class="hc-charts">

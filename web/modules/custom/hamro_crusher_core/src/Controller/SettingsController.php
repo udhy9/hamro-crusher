@@ -7,6 +7,8 @@ namespace Drupal\hamro_crusher_core\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Url;
 use Drupal\hamro_crusher_core\Form\PlantSettingsForm;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
 /**
  * White-labeled settings, staff, and a quiet developer page.
@@ -97,6 +99,16 @@ final class SettingsController extends ControllerBase {
       ],
       'links' => $items,
     ];
+  }
+
+  public function downloadBackup(): BinaryFileResponse {
+    $path = (string) \Drupal::state()->get('hamro_crusher.backup_file');
+    if ($path === '' || !is_file($path)) {
+      $path = hamro_crusher_core_create_backup()['path'];
+    }
+    $response = new BinaryFileResponse($path);
+    $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, basename($path));
+    return $response;
   }
 
 }

@@ -32,8 +32,9 @@
     const subtotal = Math.max(0, quantity * rate - discount);
     const vatAmount = vat ? subtotal * 0.13 : 0;
     const total = subtotal + vatAmount;
+    const whole = Math.abs(total - Math.round(total)) < 0.001;
     const money = 'रू ' + total.toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
+      minimumFractionDigits: whole ? 0 : 2,
       maximumFractionDigits: 2,
     });
     const out = form.querySelector('[data-trade-total]');
@@ -50,8 +51,9 @@
     if (due) {
       const received = num(form, 'received_amount');
       const remaining = total - received;
+      const dueWhole = Math.abs(remaining - Math.round(remaining)) < 0.001;
       const formatted = 'रू ' + Math.abs(remaining).toLocaleString('en-IN', {
-        minimumFractionDigits: 2,
+        minimumFractionDigits: dueWhole ? 0 : 2,
         maximumFractionDigits: 2,
       });
       due.textContent = (remaining < -0.009 ? '−' : '') + formatted;
@@ -79,21 +81,33 @@
       map = {};
     }
     const row = map[pick.value];
+    const walk = pick.value === 'walkin';
+    form.querySelectorAll('.hc-walkin').forEach((el) => {
+      el.hidden = !walk;
+    });
     const hired = !!(row && row.hired);
     box.classList.toggle('is-on', hired);
+    const sizes = { tipper: '450', nissan: '180', tractor: '100' };
+    const type = form.querySelector('[name="vehicle_type"]');
+    const cft = form.querySelector('[name="vehicle_cft"]');
     if (row) {
       const plate = form.querySelector('[name="vehicle_no"]');
       if (plate && row.plate) {
         plate.value = row.plate;
       }
-      const type = form.querySelector('[name="vehicle_type"]');
       if (type && row.type && type.querySelector('option[value="' + row.type + '"]')) {
         type.value = row.type;
       }
-      const cft = form.querySelector('[name="vehicle_cft"]');
       if (cft && row.cft && Number(row.cft) > 0) {
         cft.value = row.cft;
       }
+      const driver = form.querySelector('[name="driver"]');
+      if (driver && row.driver) {
+        driver.value = row.driver;
+      }
+    }
+    else if (type && cft && sizes[type.value]) {
+      cft.value = sizes[type.value];
     }
     if (!hired) {
       const freight = form.querySelector('[name="freight_npr"]');

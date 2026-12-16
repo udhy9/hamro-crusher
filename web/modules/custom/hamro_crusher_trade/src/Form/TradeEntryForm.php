@@ -66,43 +66,55 @@ final class TradeEntryForm extends FormBase {
     ];
     $form['vehicle_type'] = [
       '#type' => 'select',
-      '#title' => $this->t('Vehicle'),
+      '#title' => $this->t('Vehicle Type / Size'),
       '#options' => [
-        'tipper' => $this->t('Tipper (about 450 CFT)'),
-        'nissan' => $this->t('Nissan (about 180 CFT)'),
-        'tractor' => $this->t('Tractor'),
+        'tipper' => $this->t('Tipper (450 CFT)'),
+        'nissan' => $this->t('Nissan (180 CFT)'),
+        'tractor' => $this->t('Tractor (100 CFT)'),
       ],
       '#default_value' => 'tipper',
     ];
-    $fleet = [];
+    $own = [];
+    $hiredList = [];
     $fleetMap = [];
     if ($this->entities->hasDefinition('fleet_machinery')) {
       foreach ($this->entities->getStorage('fleet_machinery')->loadMultiple() as $machine) {
         $plate = (string) $machine->get('license_plate')->value;
         $hired = $machine->hasField('ownership') && $machine->get('ownership')->value === 'hired';
-        $fleet[$machine->id()] = trim($machine->label() . ($plate !== '' ? ' · ' . $plate : '') . ($hired ? ' · Hired' : ''));
+        $label = trim($machine->label() . ($plate !== '' ? ' · ' . $plate : '') . ($hired ? ' · Hired (Bhada)' : ' · Own'));
+        if ($hired) {
+          $hiredList[$machine->id()] = $label;
+        }
+        else {
+          $own[$machine->id()] = $label;
+        }
         $fleetMap[$machine->id()] = [
           'hired' => $hired,
           'plate' => $plate,
           'type' => (string) $machine->get('machine_type')->value,
           'cft' => (string) $machine->get('capacity_cft')->value,
+          'driver' => $machine->hasField('transporter') ? (string) $machine->get('transporter')->value : '',
         ];
       }
     }
     $form['fleet_pick'] = [
       '#type' => 'select',
-      '#title' => $this->t('Fleet vehicle'),
-      '#options' => ['' => $this->t('Type the number below')] + $fleet,
+      '#title' => $this->t('Select Vehicle / Gadi No.'),
+      '#options' => $own + $hiredList + ['walkin' => $this->t('+ Walk-in / Unregistered Gadi')],
       '#attributes' => [
         'data-fleet-pick' => '1',
         'data-fleet' => json_encode($fleetMap),
       ],
     ];
-    $form['vehicle_no'] = ['#type' => 'textfield', '#title' => $this->t('Vehicle number')];
+    $form['vehicle_no'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Vehicle number'),
+      '#wrapper_attributes' => ['class' => ['hc-walkin'], 'hidden' => 'hidden'],
+    ];
     $form['freight_npr'] = [
       '#type' => 'number',
       '#title' => $this->t('Freight / Bhada (NPR)'),
-      '#step' => '0.01',
+      '#step' => '1',
       '#min' => 0,
       '#default_value' => 0,
       '#wrapper_attributes' => ['class' => ['hc-bhada']],
@@ -148,15 +160,19 @@ final class TradeEntryForm extends FormBase {
     $form['rate'] = [
       '#type' => 'number',
       '#title' => $this->t('Rate (NPR)'),
-      '#step' => '0.01',
+      '#step' => '1',
+      '#min' => 0,
       '#required' => TRUE,
       '#default_value' => 0,
+      '#attributes' => ['placeholder' => '0'],
     ];
     $form['discount'] = [
       '#type' => 'number',
       '#title' => $this->t('Discount (NPR)'),
-      '#step' => '0.01',
+      '#step' => '1',
+      '#min' => 0,
       '#default_value' => 0,
+      '#attributes' => ['placeholder' => '0'],
     ];
     $form['royalty_slip'] = [
       '#type' => 'textfield',
@@ -184,15 +200,15 @@ final class TradeEntryForm extends FormBase {
       '#attributes' => ['class' => ['hc-split'], 'data-pay-split' => '1'],
       'bill' => [
         '#type' => 'inline_template',
-        '#template' => '<div class="hc-split-cell"><span data-i18n="pay.total">Total bill</span><b data-bill-total>रू 0.00</b></div>',
+        '#template' => '<div class="hc-split-cell"><span data-i18n="pay.total">Total bill</span><b data-bill-total>रू 0</b></div>',
       ],
       'received_amount' => [
         '#type' => 'number',
         '#title' => $this->t('Received now'),
-        '#step' => '0.01',
+        '#step' => '1',
         '#min' => 0,
         '#default_value' => 0,
-        '#attributes' => ['data-i18n-label' => 'pay.received'],
+        '#attributes' => ['placeholder' => '0', 'data-i18n-label' => 'pay.received'],
       ],
       'received_via' => [
         '#type' => 'radios',
@@ -203,11 +219,11 @@ final class TradeEntryForm extends FormBase {
           'cheque' => 'Cheque',
         ],
         '#default_value' => 'cash',
-        '#attributes' => ['class' => ['hc-subpills']],
+        '#attributes' => ['class' => ['hc-subpills', 'hc-nowrap']],
       ],
       'due' => [
         '#type' => 'inline_template',
-        '#template' => '<div class="hc-split-cell hc-split-due" data-bill-due-wrap="1"><span data-i18n="pay.due">Remaining due</span><b data-bill-due>रू 0.00</b><small data-bill-note></small></div>',
+        '#template' => '<div class="hc-split-cell hc-split-due" data-bill-due-wrap="1"><span data-i18n="pay.due">Remaining due</span><b data-bill-due>रू 0</b><small data-bill-note></small></div>',
       ],
     ];
     $cheque = [
@@ -237,20 +253,22 @@ final class TradeEntryForm extends FormBase {
     $form['driver_peski'] = [
       '#type' => 'number',
       '#title' => $this->t('Driver advance (Peski)'),
-      '#step' => '0.01',
+      '#step' => '1',
+      '#min' => 0,
       '#default_value' => 0,
+      '#attributes' => ['placeholder' => '0', 'data-i18n-label' => 'field.peski'],
       '#access' => $kind === 'purchase',
       '#description' => $this->t('Posted to the driver ledger.'),
-      '#attributes' => ['data-i18n-label' => 'field.peski'],
     ];
     $form['driver_expense'] = [
       '#type' => 'number',
       '#title' => $this->t('Driver trip expenses'),
-      '#step' => '0.01',
+      '#step' => '1',
+      '#min' => 0,
       '#default_value' => 0,
+      '#attributes' => ['placeholder' => '0', 'data-i18n-label' => 'field.driverExpense'],
       '#access' => $kind === 'purchase',
       '#description' => $this->t('Posted to the driver ledger.'),
-      '#attributes' => ['data-i18n-label' => 'field.driverExpense'],
     ];
     $form['total'] = [
       '#type' => 'html_tag',
@@ -315,11 +333,21 @@ final class TradeEntryForm extends FormBase {
     $status = $remaining > 0.009 ? ($received > 0 ? 'partial' : 'credit') : 'paid';
     $chequeMode = $mode === 'cheque' || $via === 'cheque';
     $freight = 0.0;
-    $picked = $form_state->getValue('fleet_pick');
-    if ($picked && $this->entities->hasDefinition('fleet_machinery')) {
+    $vehicleNo = trim((string) $form_state->getValue('vehicle_no'));
+    $driver = trim((string) $form_state->getValue('driver'));
+    $picked = (string) $form_state->getValue('fleet_pick');
+    if ($picked !== '' && $picked !== 'walkin' && $this->entities->hasDefinition('fleet_machinery')) {
       $machine = $this->entities->getStorage('fleet_machinery')->load($picked);
-      if ($machine && $machine->hasField('ownership') && $machine->get('ownership')->value === 'hired') {
-        $freight = max(0, (float) $form_state->getValue('freight_npr'));
+      if ($machine) {
+        if ($machine->hasField('ownership') && $machine->get('ownership')->value === 'hired') {
+          $freight = max(0, (float) $form_state->getValue('freight_npr'));
+        }
+        if ($vehicleNo === '') {
+          $vehicleNo = (string) $machine->get('license_plate')->value;
+        }
+        if ($driver === '' && $machine->hasField('transporter')) {
+          $driver = (string) $machine->get('transporter')->value;
+        }
       }
     }
     $entry = $this->entities->getStorage('trade_entry')->create([
@@ -338,9 +366,9 @@ final class TradeEntryForm extends FormBase {
       'driver_expense' => $form_state->getValue('driver_expense') ?? 0,
       'material_label' => $material,
       'vehicle_type' => $form_state->getValue('vehicle_type'),
-      'vehicle_no' => $form_state->getValue('vehicle_no'),
+      'vehicle_no' => $vehicleNo,
       'freight_npr' => $freight,
-      'driver' => $form_state->getValue('driver'),
+      'driver' => $driver,
       'pricing_mode' => $form_state->getValue('pricing_mode'),
       'trips' => $form_state->getValue('trips'),
       'vehicle_cft' => $form_state->getValue('vehicle_cft'),

@@ -7,7 +7,12 @@
 
 declare(strict_types=1);
 
+use Drupal\block\Entity\Block;
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Render\Element;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Session\AccountInterface;
 use Drupal\user\UserInterface;
 
 /**
@@ -46,6 +51,43 @@ function hamro_crusher_core_menu_local_tasks_alter(array &$data, string $route_n
 /**
  * Sends the Bikram Sambat month table to the calendar popover.
  */
+/**
+ * Hides the stock Drupal branding and admin menus on every install.
+ */
+function hamro_crusher_core_block_access(Block $block, string $operation, AccountInterface $account): AccessResult {
+  if ($operation === 'view' && in_array($block->getPluginId(), ['system_branding_block', 'system_menu_block:tools', 'system_menu_block:admin'], TRUE)) {
+    return AccessResult::forbidden()->addCacheableDependency($block);
+  }
+  return AccessResult::neutral();
+}
+
+/**
+ * Marks date and datetime fields so the dual calendar can replace them.
+ */
+function hamro_crusher_core_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+  hamro_crusher_core_mark_dates($form);
+}
+
+/**
+ * @param array<string, mixed> $element
+ */
+function hamro_crusher_core_mark_dates(array &$element): void {
+  $type = (string) ($element['#type'] ?? '');
+  $name = (string) ($element['#name'] ?? '');
+  $timed = $type === 'datetime' || str_contains($name, 'paid_at') || str_contains($name, 'time');
+  if (in_array($type, ['date', 'datetime'], TRUE) || in_array($name, ['from', 'to', 'paid_at'], TRUE) || str_contains($name, 'expiry')) {
+    $element['#attributes']['data-hc-date'] = '1';
+    if ($timed) {
+      $element['#attributes']['data-hc-time'] = '1';
+    }
+  }
+  foreach (Element::children($element) as $child) {
+    if (is_array($element[$child])) {
+      hamro_crusher_core_mark_dates($element[$child]);
+    }
+  }
+}
+
 function hamro_crusher_core_page_attachments(array &$attachments): void {
   $attachments['#attached']['drupalSettings']['hamroCalendar'] = \Drupal::service('hamro_crusher_core.nepali_date_converter')->calendarPayload();
 }
@@ -100,4 +142,113 @@ function hamro_crusher_core_help(string $route_name, RouteMatchInterface $route_
   return '<p>' . t(
     'Provides multi-yard crusher plants, material stock items, fleet machinery, party accounts, and the <code>NepaliDateConverter</code> service (BS/AD, fiscal year Shrawan–Ashadh, NPR formatting). Entities are Views-ready and exposed via JSON:API.',
   ) . '</p>';
+}
+
+/**
+ * Folder for a full plant backup. Google Drive Desktop is preferred.
+ */
+function hamro_crusher_core_backup_directory(): string {
+  $saved = (string) \Drupal::config('hamro_crusher.settings')->get('backup_dir');
+  if ($saved !== '') {
+    return $saved;
+  }
+  $home = getenv('HOME') ?: '';
+  if (PHP_OS_FAMILY === 'Windows' && is_dir('G:\\My Drive')) {
+    return 'G:\\My Drive\\HamroCrusher-Backups';
+  }
+  $cloud = $home . '/Library/CloudStorage';
+  if (is_dir($cloud)) {
+    $matches = glob($cloud . '/GoogleDrive-*/My Drive') ?: [];
+    if ($matches) {
+      return $matches[0] . '/HamroCrusher-Backups';
+    }
+  }
+  $local = getenv('LOCALAPPDATA') ?: '';
+  if (PHP_OS_FAMILY === 'Windows') {
+    return ($local !== '' ? $local : $home) . '\\HamroCrusher\\backups';
+  }
+  return $home . '/Library/Application Support/HamroCrusher/backups';
+}
+
+/**
+ * Writes a timestamped zip of the database, settings, and uploaded files.
+ *
+ * @return array{path: string, name: string, folder: string, stored: bool}
+ */
+function hamro_crusher_core_create_backup(): array {
+  $folder = hamro_crusher_core_backup_directory();
+  $stored = is_dir($folder) || @mkdir($folder, 0775, TRUE);
+  $stored = $stored && is_writable($folder);
+  $name = 'hamro-crusher-backup-' . date('Y-m-d-Hi') . '.zip';
+  $path = ($stored ? $folder : sys_get_temp_dir()) . DIRECTORY_SEPARATOR . $name;
+  $zip = new \ZipArchive();
+  if ($zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== TRUE) {
+    throw new \RuntimeException('The backup archive could not be created.');
+  }
+  $sqlite = getenv('CRUSHER_SQLITE') ?: '';
+  if ($sqlite === '' || !is_file($sqlite)) {
+    $home = getenv('HOME') ?: '';
+    $local = getenv('LOCALAPPDATA') ?: '';
+    $sqlite = PHP_OS_FAMILY === 'Windows'
+      ? ($local !== '' ? $local : $home) . '\\HamroCrusher\\data\\hamro_crusher.sqlite'
+      : $home . '/Library/Application Support/HamroCrusher/data/hamro_crusher.sqlite';
+  }
+  if (is_file($sqlite)) {
+    $zip->addFile($sqlite, 'hamro_crusher.sqlite');
+  }
+  $settings = DRUPAL_ROOT . '/sites/default/settings.php';
+  if (is_file($settings)) {
+    $zip->addFile($settings, 'settings.php');
+  }
+  $files = DRUPAL_ROOT . '/sites/default/files';
+  if (is_dir($files)) {
+    $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($files, \FilesystemIterator::SKIP_DOTS));
+    foreach ($iterator as $file) {
+      if ($file->isFile() && $file->getSize() < 20000000) {
+        $zip->addFile($file->getPathname(), 'files/' . substr($file->getPathname(), strlen($files) + 1));
+      }
+    }
+  }
+  $zip->close();
+  $stamp = \Drupal::time()->getRequestTime();
+  \Drupal::configFactory()->getEditable('hamro_crusher.settings')->set('backup.last', $stamp)->save();
+  \Drupal::state()->set('hamro_crusher.backup_file', $path);
+  return ['path' => $path, 'name' => $name, 'folder' => $folder, 'stored' => $stored];
+}
+
+/**
+ * Erases transactional rows and zeroes stock. Master catalogs stay.
+ */
+function hamro_crusher_core_wipe_transactions(): void {
+  hamro_crusher_core_create_backup();
+  $manager = \Drupal::entityTypeManager();
+  foreach (['trade_entry', 'weighbridge_ticket', 'plant_expense', 'ird_invoice'] as $type) {
+    if (!$manager->hasDefinition($type)) {
+      continue;
+    }
+    $storage = $manager->getStorage($type);
+    $ids = $storage->getQuery()->accessCheck(FALSE)->execute();
+    if ($ids) {
+      $storage->delete($storage->loadMultiple($ids));
+    }
+  }
+  if ($manager->hasDefinition('material_item')) {
+    foreach ($manager->getStorage('material_item')->loadMultiple() as $item) {
+      $item->set('live_stock_kg', '0');
+      $item->set('live_stock_cft', '0');
+      $item->save();
+    }
+  }
+  foreach ([
+    'hamro_crusher_yard_stock' => 'map',
+    'hamro_crusher_crush' => 'log',
+    'hamro_crusher_transfers' => 'log',
+    'hamro_crusher_handover' => 'log',
+  ] as $collection => $key) {
+    \Drupal::keyValue($collection)->set($key, $key === 'map' ? [] : []);
+  }
+  $schema = \Drupal::database()->schema();
+  if ($schema->tableExists('watchdog')) {
+    \Drupal::database()->truncate('watchdog')->execute();
+  }
 }

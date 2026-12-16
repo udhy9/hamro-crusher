@@ -166,14 +166,6 @@ final class PlantSettingsForm extends FormBase {
       '#markup' => '<p><a class="hc-text-link" href="' . Url::fromRoute('hamro_crusher_ird_billing.cbms_status')->toString() . '">Open CBMS sync</a></p>',
     ];
 
-    $form['catalog'] = [
-      '#type' => 'container',
-      '#attributes' => ['class' => ['hc-setting-card']],
-    ];
-    $form['catalog']['heading'] = [
-      '#markup' => '<h2 data-i18n="set.catalog">Material catalog</h2><p class="hc-lead">Baluwa, Roda, Chips, Itta, Base, Sub-Base, Dhunga, Natural.</p><p><a class="hc-text-link" href="/admin/crusher/materials">Open catalog</a></p>',
-    ];
-
     $sqlite = getenv('CRUSHER_SQLITE') ?: ($this->homeDataDir() . '/hamro_crusher.sqlite');
     $ota = \Drupal::service('hamro_crusher_ota.manifest_checker')->lastStatus();
     $version = (string) ($ota['current'] ?? '1.0.0');
@@ -190,12 +182,46 @@ final class PlantSettingsForm extends FormBase {
     $form['backups']['heading'] = [
       '#markup' => '<h2>Backups &amp; OTA updates <span class="hc-badge">v' . htmlspecialchars($version, ENT_QUOTES) . '</span></h2><p class="hc-lead">The plant database stays on this computer. An update backs it up, checks the file, and rolls back if install fails.</p><p class="hc-path">' . htmlspecialchars($sqlite, ENT_QUOTES) . '</p>' . $changelog,
     ];
+    $last = (int) $config->get('backup.last');
     $form['backups']['manifest_url'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Update server'),
       '#default_value' => $manifest,
       '#description' => $this->t('Rocky Linux manifest. Example: http://163.47.151.136/ota/hamro-crusher/manifest.json'),
     ];
+    $form['backups']['backup_dir'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Local / G-Drive backup folder'),
+      '#default_value' => (string) ($config->get('backup_dir') ?: hamro_crusher_core_backup_directory()),
+      '#description' => $this->t('Google Drive Desktop folder, or any local folder. A zip download is used when the folder cannot be written.'),
+    ];
+    $form['backups']['last'] = [
+      '#markup' => '<p class="hc-micro">' . ($last ? $this->t('Last backed up @when', ['@when' => date('Y-m-d H:i', $last)]) : $this->t('Last backed up: not yet')) . '</p>',
+    ];
+    $form['backups']['check_update'] = [
+      '#type' => 'submit',
+      '#value' => $this->t('Check for updates'),
+      '#name' => 'check_update',
+      '#submit' => ['::checkUpdates'],
+      '#limit_validation_errors' => [],
+      '#attributes' => ['class' => ['button']],
+    ];
+    $form['backups']['backup_now'] = [
+      '#type' => 'submit',
+      '#value' => $this->t('Backup Now'),
+      '#name' => 'backup_now',
+      '#submit' => ['::backupNow'],
+      '#limit_validation_errors' => [['backup_dir']],
+      '#button_type' => 'primary',
+    ];
+    if (!empty($ota['update_available'])) {
+      $form['backups']['install_update'] = [
+        '#type' => 'submit',
+        '#value' => $this->t('Download & install update'),
+        '#submit' => ['::installUpdate'],
+        '#limit_validation_errors' => [],
+      ];
+    }
 
     $form['actions'] = ['#type' => 'actions'];
     $form['actions']['submit'] = [
@@ -203,21 +229,6 @@ final class PlantSettingsForm extends FormBase {
       '#value' => $this->t('Save settings'),
       '#button_type' => 'primary',
     ];
-    $form['actions']['check_update'] = [
-      '#type' => 'submit',
-      '#value' => $this->t('Check for updates'),
-      '#submit' => ['::checkUpdates'],
-      '#limit_validation_errors' => [],
-      '#attributes' => ['class' => ['button', 'button--primary']],
-    ];
-    if (!empty($ota['update_available'])) {
-      $form['actions']['install_update'] = [
-        '#type' => 'submit',
-        '#value' => $this->t('Download & install update'),
-        '#submit' => ['::installUpdate'],
-        '#limit_validation_errors' => [],
-      ];
-    }
     $form['actions']['close_year'] = [
       '#type' => 'submit',
       '#value' => $this->t('Close year and carry forward'),
@@ -225,7 +236,91 @@ final class PlantSettingsForm extends FormBase {
       '#limit_validation_errors' => [],
       '#attributes' => ['class' => ['button']],
     ];
+    if ($this->isAdmin()) {
+      $form['danger'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['hc-setting-card', 'hc-danger']],
+        '#prefix' => '<div class="hc-danger-zone">',
+        '#suffix' => '</div>',
+      ];
+      $form['danger']['heading'] = [
+        '#markup' => '<h2>Danger Zone</h2><p class="hc-lead">Wipes sales, purchases, weighbridge tickets, fuel, servicing, driver salary and peski, bhada, cash and credit ledgers, and audit logs. Materials, vehicle types, payment modes, settings, and the admin user stay.</p>',
+      ];
+      $form['danger']['open'] = [
+        '#type' => 'html_tag',
+        '#tag' => 'button',
+        '#value' => 'RESET & WIPE Data',
+        '#attributes' => ['type' => 'button', 'class' => ['hc-wipe'], 'data-wipe-open' => '1'],
+      ];
+      $form['danger']['wipe_keyword'] = [
+        '#type' => 'textfield',
+        '#title' => $this->t('Type Confirm Delete'),
+        '#description' => $this->t('This permanently erases every transaction. Type the exact words Confirm Delete to continue.'),
+        '#prefix' => '<dialog class="hc-modal" id="hc-wipe-dialog"><div class="hc-modal-card"><h2>Reset and wipe data</h2><p>All transactional data will be permanently erased. A safety backup is taken first. Basic lookup lists stay.</p>',
+      ];
+      $form['danger']['wipe_yes'] = [
+        '#type' => 'select',
+        '#title' => $this->t('Are you sure you want to permanently wipe all transaction data?'),
+        '#options' => ['No' => 'No', 'YES' => 'YES'],
+        '#default_value' => 'No',
+        '#prefix' => '<div data-wipe-step2 hidden>',
+        '#suffix' => '</div>',
+      ];
+      $form['danger']['wipe_go'] = [
+        '#type' => 'submit',
+        '#value' => $this->t('Execute Wipe'),
+        '#submit' => ['::wipeData'],
+        '#limit_validation_errors' => [['wipe_keyword'], ['wipe_yes']],
+        '#attributes' => ['class' => ['hc-wipe'], 'data-wipe-go' => '1', 'disabled' => 'disabled'],
+        '#suffix' => '<button type="button" class="hc-filter" data-modal-close>Cancel</button></div></dialog>',
+      ];
+    }
     return $form;
+  }
+
+  public function backupNow(array &$form, FormStateInterface $form_state): void {
+    $dir = trim((string) $form_state->getValue('backup_dir'));
+    if ($dir !== '') {
+      $this->configFactory->getEditable('hamro_crusher.settings')->set('backup_dir', $dir)->save();
+    }
+    try {
+      $result = hamro_crusher_core_create_backup();
+    }
+    catch (\Throwable $e) {
+      $this->messenger()->addError($this->t('Backup failed: @message', ['@message' => $e->getMessage()]));
+      return;
+    }
+    if ($result['stored']) {
+      $this->messenger()->addStatus($this->t('Backup saved to @path', ['@path' => $result['path']]));
+      $form_state->setRedirect('system.admin');
+      return;
+    }
+    $this->messenger()->addWarning($this->t('The backup folder could not be written. The zip is downloading instead.'));
+    $form_state->setRedirect('hamro_crusher_core.backup_download');
+  }
+
+  public function wipeData(array &$form, FormStateInterface $form_state): void {
+    if (!$this->isAdmin()) {
+      $this->messenger()->addError($this->t('Only an administrator can wipe data.'));
+      return;
+    }
+    if ($form_state->getValue('wipe_keyword') !== 'Confirm Delete' || $form_state->getValue('wipe_yes') !== 'YES') {
+      $this->messenger()->addError($this->t('Wipe cancelled. Type Confirm Delete and choose YES.'));
+      return;
+    }
+    try {
+      hamro_crusher_core_wipe_transactions();
+    }
+    catch (\Throwable $e) {
+      $this->messenger()->addError($this->t('Wipe stopped: @message', ['@message' => $e->getMessage()]));
+      return;
+    }
+    $this->messenger()->addStatus($this->t('Transaction data was wiped. Materials, vehicles, settings, and the admin user were kept.'));
+    $form_state->setRedirect('hamro_crusher_core.dashboard');
+  }
+
+  private function isAdmin(): bool {
+    return (int) $this->currentUser()->id() === 1 || in_array('administrator', $this->currentUser()->getRoles(), TRUE);
   }
 
   public function checkUpdates(array &$form, FormStateInterface $form_state): void {
@@ -294,6 +389,10 @@ final class PlantSettingsForm extends FormBase {
     $sister = trim((string) $form_state->getValue('sister_yard'));
     if ($sister !== '') {
       $books->addPlant($sister);
+    }
+    $backupDir = trim((string) $form_state->getValue('backup_dir'));
+    if ($backupDir !== '') {
+      $this->configFactory->getEditable('hamro_crusher.settings')->set('backup_dir', $backupDir)->save();
     }
     $manifest = trim((string) $form_state->getValue('manifest_url'));
     if ($manifest !== '') {

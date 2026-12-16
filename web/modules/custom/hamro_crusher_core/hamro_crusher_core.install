@@ -73,3 +73,18 @@ function hamro_crusher_core_update_11003(): void {
     $display->save();
   }
 }
+
+/**
+ * Removes the stock Drupal branding and admin menus from the page.
+ */
+function hamro_crusher_core_update_11004(): void {
+  $storage = \Drupal::entityTypeManager()->getStorage('block');
+  $ids = $storage->getQuery()
+    ->condition('plugin', ['system_branding_block', 'system_menu_block:tools', 'system_menu_block:admin'], 'IN')
+    ->accessCheck(FALSE)
+    ->execute();
+  if ($ids) {
+    $storage->delete($storage->loadMultiple($ids));
+  }
+  \Drupal::configFactory()->getEditable('system.theme.global')->set('favicon.use_default', FALSE)->save();
+}

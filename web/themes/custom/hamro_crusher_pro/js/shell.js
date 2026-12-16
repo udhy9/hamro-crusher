@@ -100,6 +100,7 @@
       'sec.fin': 'Finance',
       'sec.sys': 'System',
       'nav.dash': 'Dashboard',
+      'nav.materials': 'Materials & rates',
       'nav.desk': 'Purchase & sales',
       'nav.yard': 'Fleet, pump & drivers',
       'nav.cash': 'Cash & credit',
@@ -205,6 +206,7 @@
       'sec.fin': 'वित्त',
       'sec.sys': 'प्रणाली',
       'nav.dash': 'ड्यासबोर्ड',
+      'nav.materials': 'सामग्री र दर',
       'nav.desk': 'खरिद र बिक्री',
       'nav.yard': 'गाडी, पम्प र ड्राइभर',
       'nav.cash': 'नगद र उधारो खाता',
@@ -691,6 +693,135 @@
     else {
       note.textContent = 'Excess ' + diff.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       note.classList.add('is-over');
+    }
+  });
+
+  function rupees(amount) {
+    const whole = Math.abs(amount - Math.round(amount)) < 0.001;
+    const sign = amount < 0 ? '-' : '';
+    return sign + 'रू ' + Math.abs(amount).toLocaleString('en-IN', {
+      minimumFractionDigits: whole ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+  }
+
+  function paintNet(form) {
+    const bar = form.querySelector('[data-net-payout]');
+    if (!bar) {
+      return;
+    }
+    const value = (name) => {
+      const field = form.querySelector('[name="' + name + '"]');
+      const number = field ? parseFloat(field.value) : 0;
+      return Number.isFinite(number) ? number : 0;
+    };
+    const net = value('base_salary') + value('bhatta') - value('peski');
+    bar.textContent = 'Salary + Bhatta − Peski already given = ' + rupees(net);
+  }
+
+  function paintReturn(form) {
+    const select = form.querySelector('[name="bill"]');
+    const strip = form.querySelector('[data-bill-strip]');
+    const preview = form.querySelector('[data-return-preview]');
+    const amount = form.querySelector('[name="amount"]');
+    if (!select || !strip) {
+      return;
+    }
+    let bills = {};
+    try {
+      bills = JSON.parse(select.getAttribute('data-bills') || '{}');
+    }
+    catch (error) {
+      bills = {};
+    }
+    const bill = bills[select.value];
+    if (!bill) {
+      strip.hidden = true;
+      if (preview) {
+        preview.hidden = true;
+      }
+      return;
+    }
+    strip.hidden = false;
+    strip.innerHTML = '<div><span>Party</span><b>' + bill.party + '</b></div><div><span>Material</span><b>' + bill.material + '</b></div><div><span>Quantity</span><b>' + bill.qty + '</b></div><div><span>Rate</span><b>' + rupees(bill.rate) + '</b></div><div><span>Original total</span><b>' + rupees(bill.total) + '</b></div>';
+    const partial = form.querySelector('input[name="scope"][value="partial"]')?.checked;
+    const qty = partial ? parseFloat(form.querySelector('[name="return_qty"]')?.value || '0') : bill.qty;
+    const share = bill.qty > 0 ? Math.min(1, (Number.isFinite(qty) ? qty : 0) / bill.qty) : (partial ? 0 : 1);
+    const total = bill.total * share;
+    if (amount) {
+      amount.value = String(Math.round(total));
+    }
+    if (preview) {
+      const vat = bill.vat ? total * 13 / 113 : 0;
+      const stock = (share * bill.qty).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+      const back = bill.kind === 'sale' ? '+' + stock + ' added back to ' + bill.material + ' stock' : stock + ' removed from ' + bill.material + ' stock';
+      preview.hidden = false;
+      preview.textContent = back + ' · ' + rupees(total) + ' deducted from party udharo' + (vat ? ' · VAT reversal ' + rupees(vat) : '');
+    }
+  }
+
+  document.addEventListener('input', (event) => {
+    const form = event.target.form;
+    if (form && form.querySelector('[data-net-payout]')) {
+      paintNet(form);
+    }
+    if (form && form.hasAttribute('data-return-form')) {
+      paintReturn(form);
+    }
+  });
+  document.addEventListener('change', (event) => {
+    const fleet = event.target.closest ? event.target.closest('[data-salary-fleet]') : null;
+    if (fleet && fleet.form) {
+      let map = {};
+      try {
+        map = JSON.parse(fleet.getAttribute('data-salary-fleet') || '{}');
+      }
+      catch (error) {
+        map = {};
+      }
+      const row = map[fleet.value] || {};
+      const driver = fleet.form.querySelector('[name="driver_name"]');
+      const peski = fleet.form.querySelector('[name="peski"]');
+      if (driver && row.driver) {
+        driver.value = row.driver;
+      }
+      if (peski && row.peski) {
+        peski.value = String(row.peski);
+      }
+      paintNet(fleet.form);
+    }
+    const form = event.target.form;
+    if (form && form.hasAttribute('data-return-form')) {
+      paintReturn(form);
+    }
+    if (event.target.name === 'wipe_yes') {
+      const button = document.querySelector('[data-wipe-go]');
+      if (button) {
+        button.disabled = event.target.value !== 'YES';
+      }
+    }
+  });
+  document.addEventListener('click', (event) => {
+    const chip = event.target.closest ? event.target.closest('[data-reason-chips] button') : null;
+    if (chip) {
+      const reason = chip.closest('form')?.querySelector('[name="reason"]');
+      if (reason) {
+        reason.value = chip.textContent.trim();
+      }
+    }
+    const open = event.target.closest ? event.target.closest('[data-wipe-open]') : null;
+    if (open) {
+      event.preventDefault();
+      document.getElementById('hc-wipe-dialog')?.showModal();
+    }
+  });
+  document.addEventListener('input', (event) => {
+    if (event.target.name !== 'wipe_keyword') {
+      return;
+    }
+    const step = document.querySelector('[data-wipe-step2]');
+    if (step) {
+      step.hidden = event.target.value !== 'Confirm Delete';
     }
   });
 })();

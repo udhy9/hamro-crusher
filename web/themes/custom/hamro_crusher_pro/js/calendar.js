@@ -114,9 +114,22 @@
     return digits(bs.day) + ' ' + month + ' ' + digits(bs.year);
   }
 
+  function timed(input) {
+    return input.dataset.hcTime === '1';
+  }
+
+  function clock() {
+    if (!popover || !activeInput || !timed(activeInput)) {
+      return '';
+    }
+    return popover.querySelector('[data-cal-hour]').value + ':' + popover.querySelector('[data-cal-minute]').value;
+  }
+
   function paintInput(input) {
     const iso = input.dataset.iso || '';
-    input.value = iso ? label(iso) : (input.getAttribute('data-placeholder') || input.getAttribute('aria-label') || '');
+    const time = input.dataset.time || '';
+    const text = iso ? label(iso) : '';
+    input.value = text ? (time ? text + ' ' + time : text) : (input.getAttribute('data-placeholder') || input.getAttribute('aria-label') || '');
   }
 
   function floorIso() {
@@ -138,8 +151,22 @@
     popover = document.createElement('div');
     popover.className = 'hc-picker';
     popover.hidden = true;
-    popover.innerHTML = '<div class="hc-picker-bar"><button type="button" data-cal-prev aria-label="Previous">‹</button><strong data-cal-title></strong><button type="button" data-cal-next aria-label="Next">›</button></div><div class="hc-cal" data-cal-grid></div>';
+    popover.innerHTML = '<div class="hc-picker-bar"><button type="button" data-cal-prev aria-label="Previous">‹</button><strong data-cal-title></strong><button type="button" data-cal-next aria-label="Next">›</button></div><div class="hc-cal" data-cal-grid></div><div class="hc-cal-time" data-cal-time hidden><span>Time</span><select data-cal-hour></select><select data-cal-minute></select></div>';
+    const hour = popover.querySelector('[data-cal-hour]');
+    const minute = popover.querySelector('[data-cal-minute]');
+    for (let h = 0; h < 24; h += 1) {
+      hour.add(new Option(String(h).padStart(2, '0'), String(h).padStart(2, '0')));
+    }
+    for (let m = 0; m < 60; m += 5) {
+      minute.add(new Option(String(m).padStart(2, '0'), String(m).padStart(2, '0')));
+    }
     document.body.appendChild(popover);
+    popover.addEventListener('change', () => {
+      if (activeInput && activeInput.dataset.iso && timed(activeInput)) {
+        activeInput.dataset.time = clock();
+        paintInput(activeInput);
+      }
+    });
     popover.addEventListener('click', (event) => {
       event.stopPropagation();
       if (event.target.closest('[data-cal-prev]')) {
@@ -158,6 +185,9 @@
 
   function commit(iso) {
     activeInput.dataset.iso = iso;
+    if (timed(activeInput)) {
+      activeInput.dataset.time = clock();
+    }
     paintInput(activeInput);
     if ((activeInput.name === 'from' || activeInput.hasAttribute('data-range-start')) && activeInput.form) {
       const to = activeInput.form.querySelector('[name="to"]');
@@ -246,6 +276,12 @@
       view = ad ? { year: ad.year, month: ad.month } : { year: new Date().getFullYear(), month: new Date().getMonth() + 1 };
     }
     const box = ensurePopover();
+    const timeRow = box.querySelector('[data-cal-time]');
+    timeRow.hidden = !timed(input);
+    const stored = (input.dataset.time || '00:00').split(':');
+    box.querySelector('[data-cal-hour]').value = stored[0] || '00';
+    const snapped = String(Math.min(55, Math.round(Number(stored[1] || 0) / 5) * 5)).padStart(2, '0');
+    box.querySelector('[data-cal-minute]').value = snapped;
     draw();
     const rect = input.getBoundingClientRect();
     box.hidden = false;
@@ -258,12 +294,26 @@
       return;
     }
     input.dataset.hcReady = '1';
-    input.dataset.iso = /^\d{4}-\d{2}-\d{2}$/.test(input.value) ? input.value : (input.dataset.iso || '');
+    const stamp = (input.value || '').trim().match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+    input.dataset.iso = stamp ? stamp[1] : (input.dataset.iso || '');
+    if (stamp && stamp[2]) {
+      input.dataset.time = stamp[2] + ':' + stamp[3];
+      input.dataset.hcTime = '1';
+    }
+    if (input.type === 'datetime-local') {
+      input.dataset.hcTime = '1';
+    }
+    const original = input.value;
     input.type = 'text';
     input.readOnly = true;
     input.classList.add('hc-date-input');
     input.setAttribute('autocomplete', 'off');
-    paintInput(input);
+    if (input.dataset.iso || original === '') {
+      paintInput(input);
+    }
+    else {
+      input.value = original;
+    }
     input.addEventListener('click', () => open(input));
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -282,7 +332,7 @@
 
   Drupal.behaviors.hamroCalendar = {
     attach(context) {
-      (context.querySelectorAll ? context : document).querySelectorAll('input[type="date"], input.hc-date-input').forEach(upgrade);
+      (context.querySelectorAll ? context : document).querySelectorAll('input[type="date"], input[type="datetime-local"], input[data-hc-date], input.hc-date-input').forEach(upgrade);
     },
   };
 
@@ -297,7 +347,8 @@
           input.dataset.iso = from.dataset.iso;
         }
       }
-      input.value = input.dataset.iso || '';
+      const time = input.dataset.time || '';
+      input.value = time ? (input.dataset.iso || '') + ' ' + time : (input.dataset.iso || '');
     });
   }, true);
 

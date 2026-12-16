@@ -143,6 +143,22 @@ hamro_crusher_core.developer:
   requirements:
     _permission: 'administer site configuration'
 
+hamro_crusher_core.materials:
+  path: '/crusher/materials'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\CatalogController::page'
+    _title: 'Materials and rates'
+  requirements:
+    _permission: 'access crusher overview'
+
+hamro_crusher_core.backup_download:
+  path: '/settings/backup/download'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\SettingsController::downloadBackup'
+    _title: 'Download backup'
+  requirements:
+    _permission: 'access administration pages'
+
 hamro_crusher_core.health:
   path: '/health'
   defaults:

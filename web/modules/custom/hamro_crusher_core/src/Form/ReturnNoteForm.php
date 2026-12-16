@@ -33,20 +33,39 @@ final class ReturnNoteForm extends FormBase {
 
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $form['#attributes']['class'][] = 'hc-form';
+    $form['#attributes']['data-return-form'] = '1';
     $form['note'] = [
       '#type' => 'radios',
-      '#title' => $this->t('Note'),
+      '#title' => $this->t('What is coming back?'),
       '#options' => [
-        'sale_return' => $this->t('Credit note (sales return)'),
-        'purchase_return' => $this->t('Debit note (purchase return)'),
+        'sale_return' => $this->t('Customer Return (बिक्री फिर्ता) · Credit Note'),
+        'purchase_return' => $this->t('Return to Supplier (खरिद फिर्ता) · Debit Note'),
       ],
       '#default_value' => 'sale_return',
       '#required' => TRUE,
+      '#attributes' => ['class' => ['hc-pills']],
     ];
     $options = [];
+    $bills = [];
     foreach (['sale', 'purchase'] as $kind) {
       foreach ($this->books->recentBills($kind) as $entry) {
-        $options[(int) $entry->id()] = $entry->get('party_name')->value . ' · ' . $entry->get('material_label')->value . ' · ' . $this->dates->formatNpr((float) $entry->get('total_npr')->value);
+        $qty = (float) $entry->get('quantity')->value;
+        if ($qty <= 0) {
+          $trips = (float) $entry->get('trips')->value;
+          $cft = (float) $entry->get('vehicle_cft')->value;
+          $qty = ($trips > 0 && $cft > 0) ? $trips * $cft : (float) $entry->get('pieces')->value;
+        }
+        $id = (int) $entry->id();
+        $options[$id] = $entry->get('party_name')->value . ' · ' . $entry->get('material_label')->value . ' · ' . $this->dates->formatNpr((float) $entry->get('total_npr')->value);
+        $bills[$id] = [
+          'kind' => $kind,
+          'party' => (string) $entry->get('party_name')->value,
+          'material' => (string) $entry->get('material_label')->value,
+          'qty' => $qty,
+          'rate' => $entry->hasField('rate') ? (float) $entry->get('rate')->value : 0,
+          'total' => (float) $entry->get('total_npr')->value,
+          'vat' => (bool) $entry->get('vat_applied')->value,
+        ];
       }
     }
     $form['bill'] = [
@@ -55,19 +74,45 @@ final class ReturnNoteForm extends FormBase {
       '#options' => $options,
       '#required' => TRUE,
       '#empty_option' => $this->t('- Select a bill -'),
+      '#attributes' => ['data-bills' => json_encode($bills)],
+    ];
+    $form['summary'] = [
+      '#markup' => '<div class="hc-bill-strip" data-bill-strip hidden></div><p class="hc-preview" data-return-preview hidden></p>',
+    ];
+    $form['scope'] = [
+      '#type' => 'radios',
+      '#title' => $this->t('How much is returned?'),
+      '#options' => [
+        'full' => $this->t('Full Bill Return'),
+        'partial' => $this->t('Partial Return (by Trips / CFT / Pcs)'),
+      ],
+      '#default_value' => 'full',
+      '#attributes' => ['class' => ['hc-pills']],
+    ];
+    $form['return_qty'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Returned quantity'),
+      '#min' => 0,
+      '#step' => '0.01',
+      '#default_value' => 0,
+      '#states' => [
+        'visible' => [':input[name="scope"]' => ['value' => 'partial']],
+      ],
     ];
     $form['amount'] = [
       '#type' => 'number',
       '#title' => $this->t('Return amount (NPR)'),
-      '#min' => 0.01,
-      '#step' => 0.01,
-      '#required' => TRUE,
-      '#description' => $this->t('This adjusts stock, VAT, and the party udharo on the original bill.'),
+      '#min' => 0,
+      '#step' => 1,
+      '#default_value' => 0,
+      '#attributes' => ['readonly' => 'readonly'],
     ];
     $form['reason'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Reason'),
-      '#placeholder' => $this->t('Rejected tipper load, broken bricks'),
+    ];
+    $form['chips'] = [
+      '#markup' => '<div class="hc-chips" data-reason-chips><button type="button">Wet / Rejected load</button><button type="button">Broken bricks</button><button type="button">Wrong size</button><button type="button">Short measurement</button></div>',
     ];
     $form['actions'] = ['#type' => 'actions'];
     $form['actions']['submit'] = [
@@ -92,18 +137,26 @@ final class ReturnNoteForm extends FormBase {
       return;
     }
     $total = (float) $original->get('total_npr')->value;
-    $amount = min($total, (float) $form_state->getValue('amount'));
-    if ($amount <= 0) {
-      $this->messenger()->addError($this->t('Enter a return amount.'));
-      return;
-    }
-    $share = $total > 0 ? $amount / $total : 1;
     $qty = (float) $original->get('quantity')->value;
     if ($qty <= 0) {
       $trips = (float) $original->get('trips')->value;
       $cft = (float) $original->get('vehicle_cft')->value;
       $qty = ($trips > 0 && $cft > 0) ? $trips * $cft : (float) $original->get('pieces')->value;
     }
+    if ($form_state->getValue('scope') === 'partial') {
+      $returned = max(0, (float) $form_state->getValue('return_qty'));
+      $share = $qty > 0 ? min(1, $returned / $qty) : 0;
+      $amount = round($total * $share, 2);
+    }
+    else {
+      $amount = $total;
+    }
+    $amount = min($total, $amount);
+    if ($amount <= 0) {
+      $this->messenger()->addError($this->t('Enter a return amount.'));
+      return;
+    }
+    $share = $total > 0 ? $amount / $total : 1;
     $moved = round($qty * $share, 2);
     $materialId = $this->matchMaterial((string) $original->get('material_label')->value);
     if ($materialId) {

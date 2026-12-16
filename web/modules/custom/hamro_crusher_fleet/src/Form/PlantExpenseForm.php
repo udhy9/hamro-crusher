@@ -70,20 +70,31 @@ final class PlantExpenseForm extends FormBase {
       $form['counterparty']['#required'] = TRUE;
       $form['liters'] = ['#type' => 'number', '#title' => $this->t('Liters'), '#step' => '0.01', '#required' => TRUE];
       $form['rate'] = ['#type' => 'number', '#title' => $this->t('Rate per liter'), '#step' => '0.01', '#required' => TRUE];
-      $form['pump_advance'] = ['#type' => 'number', '#title' => $this->t('Pump advance (NPR)'), '#step' => '0.01', '#default_value' => 0];
+      $form['pump_advance'] = ['#type' => 'number', '#title' => $this->t('Pump advance (NPR)'), '#step' => '1', '#min' => 0, '#default_value' => 0, '#attributes' => ['placeholder' => '0']];
       $form['opening_reading'] = ['#type' => 'number', '#title' => $this->t('Opening KM or hour meter'), '#step' => '0.1'];
       $form['closing_reading'] = ['#type' => 'number', '#title' => $this->t('Closing KM or hour meter'), '#step' => '0.1'];
       $form['paid_at'] = ['#type' => 'textfield', '#title' => $this->t('Date and time'), '#default_value' => date('Y-m-d H:i')];
     }
     elseif ($kind === 'payroll') {
+      [$fleetOptions, $fleetMap] = $this->salaryFleet();
+      $form['vehicle_label']['#type'] = 'select';
+      $form['vehicle_label']['#options'] = $fleetOptions;
+      $form['vehicle_label']['#attributes']['data-salary-fleet'] = json_encode($fleetMap);
       $form['driver_name'] = ['#type' => 'textfield', '#title' => $this->t('Driver name'), '#required' => TRUE];
-      $form['paid_at'] = ['#type' => 'textfield', '#title' => $this->t('Payout date and time'), '#default_value' => date('Y-m-d H:i'), '#required' => TRUE];
-      $form['base_salary'] = ['#type' => 'number', '#title' => $this->t('Salary payout (NPR)'), '#step' => '0.01', '#default_value' => 0];
-      $form['bhatta'] = ['#type' => 'number', '#title' => $this->t('Trip allowance / bhatta'), '#step' => '0.01', '#default_value' => 0];
-      $form['peski'] = ['#type' => 'number', '#title' => $this->t('Peski already given'), '#step' => '0.01', '#default_value' => 0];
+      $form['paid_at'] = [
+        '#type' => 'textfield',
+        '#title' => $this->t('Payout date and time'),
+        '#default_value' => date('Y-m-d H:i'),
+        '#required' => TRUE,
+        '#attributes' => ['data-hc-date' => '1', 'data-hc-time' => '1'],
+      ];
+      $form['base_salary'] = ['#type' => 'number', '#title' => $this->t('Salary payout (NPR)'), '#step' => '1', '#min' => 0, '#default_value' => 0, '#attributes' => ['placeholder' => '0']];
+      $form['bhatta'] = ['#type' => 'number', '#title' => $this->t('Trip allowance / bhatta'), '#step' => '1', '#min' => 0, '#default_value' => 0, '#attributes' => ['placeholder' => '0']];
+      $form['peski'] = ['#type' => 'number', '#title' => $this->t('Peski already given'), '#step' => '1', '#min' => 0, '#default_value' => 0, '#attributes' => ['placeholder' => '0']];
+      $form['net'] = ['#markup' => '<p class="hc-net" data-net-payout>Salary + Bhatta − Peski already given = रू 0</p>'];
     }
     else {
-      $form['amount'] = ['#type' => 'number', '#title' => $this->t('Amount (NPR)'), '#step' => '0.01', '#required' => TRUE];
+      $form['amount'] = ['#type' => 'number', '#title' => $this->t('Amount (NPR)'), '#step' => '1', '#min' => 0, '#default_value' => 0, '#required' => TRUE, '#attributes' => ['placeholder' => '0']];
       if ($kind === 'service') {
         $form['job'] = [
           '#type' => 'radios',
@@ -170,6 +181,47 @@ final class PlantExpenseForm extends FormBase {
       default => 'fuel',
     };
     $form_state->setRedirect('hamro_crusher_core.yard', ['tab' => $tab]);
+  }
+
+  /**
+   * @return array{0: array<string, string>, 1: array<string, array<string, mixed>>}
+   */
+  private function salaryFleet(): array {
+    $options = ['' => (string) $this->t('- Select a vehicle -')];
+    $map = [];
+    if (!$this->entities->hasDefinition('fleet_machinery')) {
+      return [$options, $map];
+    }
+    $advances = [];
+    $settled = [];
+    if ($this->entities->hasDefinition('plant_expense')) {
+      foreach ($this->entities->getStorage('plant_expense')->loadMultiple() as $row) {
+        $name = mb_strtolower(trim((string) $row->get('driver_name')->value));
+        $peski = (float) $row->get('peski')->value;
+        if ($name === '' || $peski <= 0) {
+          continue;
+        }
+        $title = (string) $row->label();
+        if (str_starts_with($title, 'Peski')) {
+          $advances[$name] = ($advances[$name] ?? 0) + $peski;
+        }
+        elseif (str_starts_with($title, 'Salary')) {
+          $settled[$name] = ($settled[$name] ?? 0) + $peski;
+        }
+      }
+    }
+    foreach ($this->entities->getStorage('fleet_machinery')->loadMultiple() as $machine) {
+      $driver = $machine->hasField('transporter') ? trim((string) $machine->get('transporter')->value) : '';
+      $key = mb_strtolower($driver);
+      $open = max(0, ($advances[$key] ?? 0) - ($settled[$key] ?? 0));
+      $plate = (string) $machine->get('license_plate')->value;
+      $options[$machine->label()] = trim($machine->label() . ($plate !== '' ? ' · ' . $plate : ''));
+      $map[$machine->label()] = [
+        'driver' => $driver,
+        'peski' => (int) round($open),
+      ];
+    }
+    return [$options, $map];
   }
 
 }

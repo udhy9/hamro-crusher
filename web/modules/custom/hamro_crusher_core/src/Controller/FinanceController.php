@@ -130,9 +130,9 @@ final class FinanceController extends ControllerBase {
     return [
       'presets' => $this->presets($filters),
       'tools' => $this->auditTools($filters, $trips, $cash, $qr, $cheque, $credit, $fuel + $peski + $service, $expected),
-      'table' => $this->table('Daily audit', ['Channel', 'NPR'], $rows),
+      'table' => $this->table(['Channel', 'NPR'], $rows, [1]),
       'handover' => $this->formBuilder()->getForm(HandoverForm::class, $expected),
-      'log' => $this->table('Cash drawer handovers', ['When', 'Clerk', 'Expected', 'Counted', 'Result'], $history),
+      'log' => $this->table(['When', 'Clerk', 'Expected', 'Counted', 'Result'], $history, [2, 3]),
     ];
   }
 
@@ -179,7 +179,7 @@ final class FinanceController extends ControllerBase {
       ['Royalty', $this->dates->formatNpr($royalty)],
       ['Margin', $this->dates->formatNpr($margin)],
     ];
-    return ['table' => $this->table('Profit and loss', ['Line', 'NPR'], $rows)];
+    return ['table' => $this->table(['Line', 'NPR'], $rows, [1])];
   }
 
   /**
@@ -219,9 +219,10 @@ final class FinanceController extends ControllerBase {
         number_format($row['in_cft'], 0) . ' CFT',
         (string) $row['out_trips'],
         number_format($row['out_cft'], 0) . ' CFT',
+        number_format($row['in_cft'] - $row['out_cft'], 0) . ' CFT',
       ];
     }
-    return ['table' => $this->table('Item daybook', ['Material', 'Inward trips', 'Inward CFT', 'Outward trips', 'Outward CFT'], $rows)];
+    return ['table' => $this->table(['Material', 'Inward trips', 'Inward CFT', 'Outward trips', 'Outward CFT', 'Net Stock Change'], $rows, [1, 2, 3, 4, 5])];
   }
 
   /**
@@ -255,7 +256,7 @@ final class FinanceController extends ControllerBase {
     foreach ($out as $channel => $amount) {
       $rows[] = ['Outflow', $this->channelLabel($channel), $this->dates->formatNpr($amount)];
     }
-    return ['table' => $this->table('Cash flow', ['Direction', 'Channel', 'NPR'], $rows)];
+    return ['table' => $this->table(['Direction', 'Channel', 'NPR'], $rows, [2])];
   }
 
   /**
@@ -313,21 +314,33 @@ final class FinanceController extends ControllerBase {
       ];
     }
     return [
-      'split' => $this->table('Accounts and credits', ['Party', 'Site', 'Cash / QR / Cheque', 'Credit', 'Aging'], $rows),
-      'cheques' => $this->table('Cheque register', ['Cheque no.', 'Party', 'Amount', 'Due date', 'Status'], $cheques),
+      'split' => $this->table(['Party', 'Site', 'Cash / QR / Cheque', 'Credit', 'Aging'], $rows, [2, 3]),
+      'cheques' => $this->table(['Cheque no.', 'Party', 'Amount', 'Due date', 'Status'], $cheques, [2]),
     ];
   }
 
   /**
    * @param list<array<int, mixed>> $rows
    */
-  private function table(string $caption, array $header, array $rows): array {
+  private function table(array $header, array $rows, array $numeric = []): array {
+    $head = [];
+    foreach (array_values($header) as $index => $label) {
+      $head[] = in_array($index, $numeric, TRUE) ? ['data' => $label, 'class' => ['hc-num']] : $label;
+    }
+    $body = [];
+    foreach ($rows as $row) {
+      $line = [];
+      foreach (array_values($row) as $index => $cell) {
+        $line[] = in_array($index, $numeric, TRUE) ? ['data' => $cell, 'class' => ['hc-num']] : $cell;
+      }
+      $body[] = $line;
+    }
     return [
       '#type' => 'table',
-      '#caption' => $caption,
-      '#header' => $header,
-      '#rows' => $rows,
+      '#header' => $head,
+      '#rows' => $body,
       '#empty' => $this->t('Nothing in this period.'),
+      '#attributes' => ['class' => ['hc-fin']],
     ];
   }
 

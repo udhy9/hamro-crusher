@@ -11,6 +11,7 @@
     <nav class="hc-nav" aria-label="{{ 'Depot'|t }}">
       <p class="hc-section" data-i18n="sec.ops">Operations</p>
       <a class="{{ path starts with '/dashboard' or path == '/' or path starts with '/crusher/home' ? 'is-active' }}" href="/dashboard"><span class="hc-ico">▣</span><span data-i18n="nav.dash">Dashboard</span></a>
+      <a class="{{ path starts with '/crusher/materials' or path starts with '/admin/crusher/materials' ? 'is-active' }}" href="/crusher/materials"><span class="hc-ico">▦</span><span data-i18n="nav.materials">Materials &amp; rates</span></a>
       <a class="{{ path starts with '/crusher/desk' or path starts with '/crusher/sale' or path starts with '/crusher/purchase' or path starts with '/crusher/weighbridge' ? 'is-active' }}" href="/crusher/desk/sale"><span class="hc-ico">⇄</span><span data-i18n="nav.desk">Purchase &amp; sales</span></a>
       <a class="{{ path starts with '/crusher/yard' or path starts with '/crusher/fleet' ? 'is-active' }}" href="/crusher/yard/fuel"><span class="hc-ico">◉</span><span data-i18n="nav.yard">Fleet, pump &amp; drivers</span></a>
       <p class="hc-section" data-i18n="sec.fin">Finance</p>

@@ -24,15 +24,17 @@ final class HandoverForm extends FormBase {
     $form['#suffix'] = '</div></dialog>';
     $form['expected'] = ['#type' => 'value', '#value' => $expected];
     $form['intro'] = [
-      '#markup' => '<p class="hc-micro">System expected cash</p><b class="hc-kpi-value">' . $dates->formatNpr($expected) . '</b><p class="hc-kpi-sub">Opening drawer plus cash in, minus cash expenses and peski.</p>',
+      '#markup' => '<div class="hc-expected"><p class="hc-micro">System expected cash</p><b class="hc-kpi-value">' . $dates->formatNpr($expected) . '</b><p class="hc-kpi-sub">Opening drawer plus cash in, minus cash expenses and peski.</p></div>',
     ];
     $form['counted'] = [
       '#type' => 'number',
       '#title' => $this->t('Physical cash counted (NPR)'),
       '#required' => TRUE,
       '#min' => 0,
-      '#step' => '0.01',
+      '#step' => '1',
+      '#default_value' => 0,
       '#attributes' => [
+        'placeholder' => '0',
         'data-counted' => '1',
         'data-expected' => (string) $expected,
       ],

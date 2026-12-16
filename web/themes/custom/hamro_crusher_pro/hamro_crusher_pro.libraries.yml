@@ -1,5 +1,5 @@
 global:
-  version: 2.5
+  version: 2.6
   css:
     theme:
       css/pro.css: {}

@@ -31,6 +31,7 @@ function hamro_crusher_pro_theme(): array {
         'dues' => [],
         'filters' => [],
         'alerts' => [],
+        'compare' => [],
       ],
       'template' => 'hamro-dashboard',
     ],

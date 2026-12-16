@@ -8,6 +8,12 @@ echo "==========================================================================
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DATA_DIR="$HOME/Library/Application Support/HamroCrusher/data"
 BACKUP_DIR="$HOME/Library/Application Support/HamroCrusher/backups"
+for drive in "$HOME"/Library/CloudStorage/GoogleDrive-*/"My Drive"; do
+  if [ -d "$drive" ]; then
+    BACKUP_DIR="$drive/HamroCrusher-Backups"
+    break
+  fi
+done
 LAUNCH_AGENTS_DIR="$HOME/Library/LaunchAgents"
 PLIST_PATH="$LAUNCH_AGENTS_DIR/np.com.masspro.hamrocrusher.plist"
 WEB_DIR="$APP_DIR/web"
@@ -55,6 +61,7 @@ if [ ! -f "$DB_FILE" ]; then
   ./vendor/bin/drush config:set system.site page.front /dashboard -y
   ./vendor/bin/drush config:set system.performance css.preprocess 0 -y
   ./vendor/bin/drush config:set system.performance js.preprocess 0 -y
+  ./vendor/bin/drush php:script "$APP_DIR/scripts/finish-install.php"
   ./vendor/bin/drush cr
 else
   echo "[3/6] Existing database detected. Running safe schema updates..."
@@ -67,6 +74,7 @@ else
   ./vendor/bin/drush config:set system.site page.front /dashboard -y
   ./vendor/bin/drush config:set system.performance css.preprocess 0 -y
   ./vendor/bin/drush config:set system.performance js.preprocess 0 -y
+  ./vendor/bin/drush php:script "$APP_DIR/scripts/finish-install.php"
   ./vendor/bin/drush cr
 fi
 
