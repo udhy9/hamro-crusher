@@ -4,7 +4,7 @@
     <input type="search" data-dt-search data-i18n-placeholder="dt.search" placeholder="{{ 'Search'|t }}" aria-label="{{ 'Search'|t }}">
     <div class="hc-dt-tools">
       <button type="button" data-dt-csv data-i18n="dt.csv">CSV</button>
-      <a class="hc-dt-add" data-dt-add hidden>+ Add</a>
+      <a class="hc-dt-add" data-dt-add{% if hc_add_url is not defined or hc_add_url is empty %} hidden{% endif %} href="{{ hc_add_url|default('') }}">{{ hc_add_label|default('+ Add') }}</a>
     </div>
   </div>
   <div class="hc-table-card">

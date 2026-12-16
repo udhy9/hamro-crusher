@@ -146,7 +146,7 @@ class MaterialItem extends ContentEntityBase implements MaterialItemInterface {
       ->setRequired(TRUE)
       ->setSetting('precision', 12)
       ->setSetting('scale', 4)
-      ->setDefaultValue('40.0000')
+      ->setDefaultValue('0')
       ->setDisplayOptions('form', ['type' => 'number', 'weight' => 0])
       ->setDisplayOptions('view', ['label' => 'inline', 'type' => 'number_decimal', 'weight' => 0])
       ->setDisplayConfigurable('form', TRUE)

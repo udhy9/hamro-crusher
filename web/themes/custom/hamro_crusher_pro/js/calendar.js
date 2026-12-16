@@ -118,6 +118,33 @@
     return input.dataset.hcTime === '1';
   }
 
+  function fieldLabel(input) {
+    const item = input.closest('.form-item, label');
+    const label = item ? item.querySelector('label') : null;
+    return ((label ? label.textContent : '') + ' ' + (input.getAttribute('aria-label') || '')).toLowerCase();
+  }
+
+  function isDateField(input) {
+    if (!input || input.disabled || input.type === 'hidden' || input.type === 'checkbox' || input.type === 'radio' || input.type === 'submit' || input.type === 'button') {
+      return false;
+    }
+    if (input.dataset.hcDate === '1' || input.classList.contains('hc-date-input')) {
+      return true;
+    }
+    if (input.type === 'date' || input.type === 'datetime-local') {
+      return true;
+    }
+    if (input.closest('.js-form-type-datetime, .js-form-type-date')) {
+      return true;
+    }
+    const name = input.getAttribute('name') || '';
+    if (/paid_at|expiry|(?:^|\[|_)date(?:_|\]|$)|(?:^|\[)(?:from|to)(?:\]|$)/i.test(name)) {
+      return true;
+    }
+    const label = fieldLabel(input).trim();
+    return /date and time/.test(label) || /^date\b/.test(label);
+  }
+
   function clock() {
     if (!popover || !activeInput || !timed(activeInput)) {
       return '';
@@ -300,7 +327,7 @@
       input.dataset.time = stamp[2] + ':' + stamp[3];
       input.dataset.hcTime = '1';
     }
-    if (input.type === 'datetime-local') {
+    if (input.type === 'datetime-local' || input.dataset.hcTime === '1' || /time/.test(fieldLabel(input)) || /paid_at/.test(input.getAttribute('name') || '')) {
       input.dataset.hcTime = '1';
     }
     const original = input.value;
@@ -314,7 +341,25 @@
     else {
       input.value = original;
     }
+    if (!input.parentElement.classList.contains('hc-date-wrap')) {
+      const wrap = document.createElement('span');
+      wrap.className = 'hc-date-wrap';
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      const icon = document.createElement('button');
+      icon.type = 'button';
+      icon.className = 'hc-date-icon';
+      icon.setAttribute('aria-label', 'Open calendar');
+      icon.textContent = '📅';
+      icon.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        open(input);
+      });
+      wrap.appendChild(icon);
+    }
     input.addEventListener('click', () => open(input));
+    input.addEventListener('focus', () => open(input));
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
@@ -332,7 +377,17 @@
 
   Drupal.behaviors.hamroCalendar = {
     attach(context) {
-      (context.querySelectorAll ? context : document).querySelectorAll('input[type="date"], input[type="datetime-local"], input[data-hc-date], input.hc-date-input').forEach(upgrade);
+      const scope = context && context.querySelectorAll ? context : document;
+      const fields = new Set();
+      if (scope.matches && scope.matches('input') && isDateField(scope)) {
+        fields.add(scope);
+      }
+      scope.querySelectorAll('input').forEach((input) => {
+        if (isDateField(input)) {
+          fields.add(input);
+        }
+      });
+      fields.forEach(upgrade);
     },
   };
 
@@ -356,7 +411,7 @@
     if (!popover || popover.hidden) {
       return;
     }
-    if (event.target.closest('.hc-picker') || event.target.closest('.hc-date-input')) {
+    if (event.target.closest('.hc-picker, .hc-date-input, .hc-date-icon, .hc-date-wrap')) {
       return;
     }
     popover.hidden = true;

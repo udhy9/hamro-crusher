@@ -32,7 +32,7 @@
         <button type="button" class="hc-switch" data-lang-toggle aria-label="{{ 'Language'|t }}">🇬🇧 EN</button>
         <button type="button" class="hc-switch" data-theme-toggle aria-label="{{ 'Appearance'|t }}">🌙</button>
         <div class="hc-bell">
-          <button type="button" data-bell aria-label="{{ 'Alerts'|t }}">🔔{% if hc_alerts %}<span class="hc-badge-count">{{ hc_alerts|length }}</span>{% endif %}</button>
+          <button type="button" data-bell aria-expanded="false" aria-label="{{ 'Alerts'|t }}">🔔{% if hc_alerts %}<span class="hc-badge-count">{{ hc_alerts|length }}</span>{% endif %}</button>
           <div class="hc-bell-panel" hidden>
             {% for alert in hc_alerts %}
               <article>
@@ -46,7 +46,7 @@
         </div>
         {% if hc_logged_in %}
           <div class="hc-account">
-            <button type="button" class="hc-user" data-account aria-label="{{ hc_user }}">{{ hc_user }}</button>
+            <button type="button" class="hc-user" data-account aria-expanded="false" aria-label="{{ hc_user }}">{{ hc_user }}</button>
             <div class="hc-account-panel" hidden>
               <p><strong>{{ hc_user }}</strong><span class="hc-badge">{{ hc_role }}</span></p>
               <a href="/user/{{ hc_uid }}" data-i18n="account.profile">My account</a>

@@ -165,6 +165,11 @@ function hamro_crusher_pro_preprocess_table(array &$variables): void {
     'hamro_crusher_core.home',
   ], TRUE);
   $variables['attributes']['class'][] = 'hc-table';
+  $add = (string) ($variables['attributes']['data-add-url'] ?? '');
+  if ($add !== '') {
+    $variables['hc_add_url'] = $add;
+    $variables['hc_add_label'] = (string) ($variables['attributes']['data-add-label'] ?? '+ Add');
+  }
 }
 
 /**

@@ -65,17 +65,66 @@ function hamro_crusher_core_block_access(Block $block, string $operation, Accoun
  * Marks date and datetime fields so the dual calendar can replace them.
  */
 function hamro_crusher_core_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
-  hamro_crusher_core_mark_dates($form);
+  hamro_crusher_core_mark_dates($form, '');
+  if (str_starts_with($form_id, 'material_item_')) {
+    hamro_crusher_core_clean_material_numbers($form);
+  }
+}
+
+/**
+ * Shows material amounts as whole rupees or half kilograms, never 0.000 or 40.0002.
+ */
+function hamro_crusher_core_clean_material_numbers(array &$form): void {
+  $steps = [
+    'kg_per_cft' => '0.5',
+    'live_stock_kg' => '1',
+    'live_stock_cft' => '1',
+    'sale_rate_npr' => '1',
+  ];
+  foreach ($steps as $name => $step) {
+    if (!isset($form[$name]['widget'][0]['value']) || !is_array($form[$name]['widget'][0]['value'])) {
+      continue;
+    }
+    $element = &$form[$name]['widget'][0]['value'];
+    $quantum = (float) $step;
+    $raw = $element['#default_value'] ?? '0';
+    $number = is_numeric($raw) ? (float) $raw : 0.0;
+    $rounded = round($number / $quantum) * $quantum;
+    if (abs($rounded) < ($quantum / 2)) {
+      $rounded = 0.0;
+    }
+    $shown = abs($rounded - round($rounded)) < 0.001
+      ? (string) (int) round($rounded)
+      : rtrim(rtrim(number_format($rounded, 1, '.', ''), '0'), '.');
+    $element['#step'] = $step;
+    $element['#min'] = 0;
+    $element['#default_value'] = $shown;
+    $element['#attributes']['step'] = $step;
+    $element['#attributes']['min'] = '0';
+    $element['#attributes']['inputmode'] = 'decimal';
+  }
 }
 
 /**
  * @param array<string, mixed> $element
  */
-function hamro_crusher_core_mark_dates(array &$element): void {
+function hamro_crusher_core_mark_dates(array &$element, string $key): void {
   $type = (string) ($element['#type'] ?? '');
-  $name = (string) ($element['#name'] ?? '');
-  $timed = $type === 'datetime' || str_contains($name, 'paid_at') || str_contains($name, 'time');
-  if (in_array($type, ['date', 'datetime'], TRUE) || in_array($name, ['from', 'to', 'paid_at'], TRUE) || str_contains($name, 'expiry')) {
+  $name = (string) ($element['#name'] ?? $key);
+  $title = isset($element['#title']) ? strip_tags((string) $element['#title']) : '';
+  if (in_array($type, ['submit', 'button', 'hidden', 'checkbox', 'radio'], TRUE)) {
+    $isDate = FALSE;
+    $timed = FALSE;
+  }
+  else {
+    $timed = $type === 'datetime' || str_contains($name, 'paid_at') || preg_match('/\btime\b/i', $title);
+    $isDate = in_array($type, ['date', 'datetime'], TRUE)
+      || in_array($name, ['from', 'to', 'paid_at'], TRUE)
+      || str_contains($name, 'expiry')
+      || (bool) preg_match('/(?:^|_)date(?:_|$)/', $name)
+      || (bool) preg_match('/^date\b|date and time/i', $title);
+  }
+  if ($isDate) {
     $element['#attributes']['data-hc-date'] = '1';
     if ($timed) {
       $element['#attributes']['data-hc-time'] = '1';
@@ -83,7 +132,7 @@ function hamro_crusher_core_mark_dates(array &$element): void {
   }
   foreach (Element::children($element) as $child) {
     if (is_array($element[$child])) {
-      hamro_crusher_core_mark_dates($element[$child]);
+      hamro_crusher_core_mark_dates($element[$child], (string) $child);
     }
   }
 }

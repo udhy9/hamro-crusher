@@ -189,6 +189,39 @@ final class PlantSettingsForm extends FormBase {
       '#default_value' => $manifest,
       '#description' => $this->t('Rocky Linux manifest. Example: http://163.47.151.136/ota/hamro-crusher/manifest.json'),
     ];
+    $form['backups']['ota_actions'] = [
+      '#type' => 'container',
+      '#attributes' => ['class' => ['hc-ota-actions']],
+    ];
+    $form['backups']['ota_actions']['check_update'] = [
+      '#type' => 'submit',
+      '#value' => $this->t('Check for Updates'),
+      '#name' => 'check_update',
+      '#submit' => ['::checkUpdates'],
+      '#limit_validation_errors' => [],
+      '#attributes' => ['class' => ['hc-ota-check']],
+    ];
+    $form['backups']['ota_actions']['backup_now'] = [
+      '#type' => 'submit',
+      '#value' => $this->t('Backup Now (Local / G-Drive)'),
+      '#name' => 'backup_now',
+      '#submit' => ['::backupNow'],
+      '#limit_validation_errors' => [['backup_dir']],
+      '#attributes' => ['class' => ['hc-ota-backup']],
+    ];
+    $form['backups']['ota_status'] = [
+      '#markup' => $this->otaStatusMarkup($ota),
+    ];
+    if (!empty($ota['update_available'])) {
+      $form['backups']['install_update'] = [
+        '#type' => 'submit',
+        '#value' => $this->t('Download & Install Update'),
+        '#name' => 'install_update',
+        '#submit' => ['::installUpdate'],
+        '#limit_validation_errors' => [],
+        '#attributes' => ['class' => ['hc-ota-check']],
+      ];
+    }
     $form['backups']['backup_dir'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Local / G-Drive backup folder'),
@@ -198,31 +231,6 @@ final class PlantSettingsForm extends FormBase {
     $form['backups']['last'] = [
       '#markup' => '<p class="hc-micro">' . ($last ? $this->t('Last backed up @when', ['@when' => date('Y-m-d H:i', $last)]) : $this->t('Last backed up: not yet')) . '</p>',
     ];
-    $form['backups']['check_update'] = [
-      '#type' => 'submit',
-      '#value' => $this->t('Check for updates'),
-      '#name' => 'check_update',
-      '#submit' => ['::checkUpdates'],
-      '#limit_validation_errors' => [],
-      '#attributes' => ['class' => ['button']],
-    ];
-    $form['backups']['backup_now'] = [
-      '#type' => 'submit',
-      '#value' => $this->t('Backup Now'),
-      '#name' => 'backup_now',
-      '#submit' => ['::backupNow'],
-      '#limit_validation_errors' => [['backup_dir']],
-      '#button_type' => 'primary',
-    ];
-    if (!empty($ota['update_available'])) {
-      $form['backups']['install_update'] = [
-        '#type' => 'submit',
-        '#value' => $this->t('Download & install update'),
-        '#submit' => ['::installUpdate'],
-        '#limit_validation_errors' => [],
-      ];
-    }
-
     $form['actions'] = ['#type' => 'actions'];
     $form['actions']['submit'] = [
       '#type' => 'submit',
@@ -256,23 +264,32 @@ final class PlantSettingsForm extends FormBase {
         '#type' => 'textfield',
         '#title' => $this->t('Type Confirm Delete'),
         '#description' => $this->t('This permanently erases every transaction. Type the exact words Confirm Delete to continue.'),
-        '#prefix' => '<dialog class="hc-modal" id="hc-wipe-dialog"><div class="hc-modal-card"><h2>Reset and wipe data</h2><p>All transactional data will be permanently erased. A safety backup is taken first. Basic lookup lists stay.</p>',
+        '#prefix' => '<div class="hc-modal is-closed" id="hc-wipe-dialog"><div class="hc-modal-card"><h2>Reset and wipe data</h2><p>All transactional data will be permanently erased. A safety backup is taken first. Basic lookup lists stay.</p>',
       ];
       $form['danger']['wipe_yes'] = [
         '#type' => 'select',
         '#title' => $this->t('Are you sure you want to permanently wipe all transaction data?'),
         '#options' => ['No' => 'No', 'YES' => 'YES'],
         '#default_value' => 'No',
-        '#prefix' => '<div data-wipe-step2 hidden>',
-        '#suffix' => '</div>',
       ];
-      $form['danger']['wipe_go'] = [
+      $form['danger']['wipe_actions'] = [
+        '#type' => 'container',
+        '#attributes' => ['class' => ['hc-wipe-actions']],
+        '#suffix' => '</div></div>',
+      ];
+      $form['danger']['wipe_actions']['wipe_go'] = [
         '#type' => 'submit',
         '#value' => $this->t('Execute Wipe'),
+        '#name' => 'wipe_go',
         '#submit' => ['::wipeData'],
         '#limit_validation_errors' => [['wipe_keyword'], ['wipe_yes']],
         '#attributes' => ['class' => ['hc-wipe'], 'data-wipe-go' => '1', 'disabled' => 'disabled'],
-        '#suffix' => '<button type="button" class="hc-filter" data-modal-close>Cancel</button></div></dialog>',
+      ];
+      $form['danger']['wipe_actions']['cancel'] = [
+        '#type' => 'html_tag',
+        '#tag' => 'button',
+        '#value' => 'Cancel',
+        '#attributes' => ['type' => 'button', 'class' => ['hc-wipe-cancel'], 'data-modal-close' => '1'],
       ];
     }
     return $form;
@@ -319,13 +336,40 @@ final class PlantSettingsForm extends FormBase {
     $form_state->setRedirect('hamro_crusher_core.dashboard');
   }
 
+  /**
+   * @param array<string, mixed> $ota
+   */
+  private function otaStatusMarkup(array $ota): string {
+    $source = (string) ($ota['source'] ?? 'none');
+    $checked = !empty($ota['checked_at']) ? date('Y-m-d H:i', (int) $ota['checked_at']) : '';
+    if ($checked === '' && $source === 'none') {
+      return '';
+    }
+    $current = htmlspecialchars((string) ($ota['current'] ?? '1.0.0'), ENT_QUOTES);
+    if (!empty($ota['update_available'])) {
+      $latest = htmlspecialchars((string) ($ota['latest'] ?? ''), ENT_QUOTES);
+      $notes = htmlspecialchars((string) ($ota['changelog'] ?? $ota['notes'] ?? ''), ENT_QUOTES);
+      return '<div class="hc-ota-status" data-ota-status><strong>Version ' . $latest . ' is available.</strong><p>' . $notes . '</p></div>';
+    }
+    if (in_array($source, ['mock-error', 'mock-fallback'], TRUE)) {
+      $when = $checked !== '' ? ' Last checked ' . htmlspecialchars($checked, ENT_QUOTES) . '.' : '';
+      return '<p class="hc-ota-status" data-ota-status>The update server could not be reached. You are on v' . $current . '.' . $when . '</p>';
+    }
+    $when = $checked !== '' ? '<p class="hc-micro">Last checked ' . htmlspecialchars($checked, ENT_QUOTES) . '</p>' : '';
+    return '<p class="hc-ota-ok" data-ota-status>You are on the latest version (v' . $current . ')</p>' . $when;
+  }
+
   private function isAdmin(): bool {
     return (int) $this->currentUser()->id() === 1 || in_array('administrator', $this->currentUser()->getRoles(), TRUE);
   }
 
   public function checkUpdates(array &$form, FormStateInterface $form_state): void {
     $result = \Drupal::service('hamro_crusher_ota.manifest_checker')->check(FALSE);
-    if (!empty($result['update_available'])) {
+    $source = (string) ($result['source'] ?? '');
+    if (in_array($source, ['mock-error', 'mock-fallback'], TRUE)) {
+      $this->messenger()->addWarning($this->t('The update server could not be reached. You are on v@version.', ['@version' => $result['current']]));
+    }
+    elseif (!empty($result['update_available'])) {
       $this->messenger()->addStatus($this->t('Version @v is ready to install.', ['@v' => $result['latest']]));
     }
     else {
@@ -342,7 +386,7 @@ final class PlantSettingsForm extends FormBase {
     else {
       $this->messenger()->addError((string) ($result['message'] ?? $this->t('The update was not installed.')));
     }
-    $form_state->setRedirect('system.admin');
+    $form_state->setRedirect('hamro_crusher_core.dashboard');
   }
 
   public function closeYear(array &$form, FormStateInterface $form_state): void {

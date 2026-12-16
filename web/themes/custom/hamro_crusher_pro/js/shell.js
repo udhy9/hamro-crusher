@@ -461,42 +461,29 @@
         }
       }).catch(function () {});
     }
-    const bell = event.target.closest('[data-bell]');
-    if (bell) {
-      const panel = bell.parentElement.querySelector('.hc-bell-panel');
-      if (panel) {
-        panel.hidden = !panel.hidden;
+    if (!event.hcMenuDone) {
+      event.hcMenuDone = true;
+      const bell = event.target.closest ? event.target.closest('[data-bell]') : null;
+      const account = event.target.closest ? event.target.closest('[data-account]') : null;
+      if (bell) {
+        setMenuOpen(bell, bell.getAttribute('aria-expanded') !== 'true');
+        closeMenu('[data-account]');
       }
-    }
-    else if (!event.target.closest('.hc-bell')) {
-      document.querySelectorAll('.hc-bell-panel').forEach((panel) => {
-        panel.hidden = true;
-      });
-    }
-    const account = event.target.closest('[data-account]');
-    if (account) {
-      const panel = account.parentElement.querySelector('.hc-account-panel');
-      if (panel) {
-        panel.hidden = !panel.hidden;
+      else if (account) {
+        setMenuOpen(account, account.getAttribute('aria-expanded') !== 'true');
+        closeMenu('[data-bell]');
       }
-    }
-    else if (!event.target.closest('.hc-account')) {
-      document.querySelectorAll('.hc-account-panel').forEach((panel) => {
-        panel.hidden = true;
-      });
+      else if (!event.target.closest('.hc-bell') && !event.target.closest('.hc-account')) {
+        closeMenu('[data-bell]');
+        closeMenu('[data-account]');
+      }
     }
     const opener = event.target.closest('[data-modal-open]');
     if (opener) {
-      const dialog = document.getElementById(opener.getAttribute('data-modal-open'));
-      if (dialog && dialog.showModal) {
-        dialog.showModal();
-      }
+      openOverlay(document.getElementById(opener.getAttribute('data-modal-open')));
     }
     if (event.target.closest('[data-modal-close]')) {
-      const dialog = event.target.closest('dialog');
-      if (dialog) {
-        dialog.close();
-      }
+      closeOverlay(event.target.closest('dialog') || document.getElementById('hc-wipe-dialog'));
     }
     const copy = event.target.closest('[data-hisab-copy]');
     if (copy) {
@@ -794,11 +781,8 @@
     if (form && form.hasAttribute('data-return-form')) {
       paintReturn(form);
     }
-    if (event.target.name === 'wipe_yes') {
-      const button = document.querySelector('[data-wipe-go]');
-      if (button) {
-        button.disabled = event.target.value !== 'YES';
-      }
+    if (event.target.name === 'wipe_yes' || event.target.name === 'wipe_keyword') {
+      syncWipe();
     }
   });
   document.addEventListener('click', (event) => {
@@ -812,16 +796,151 @@
     const open = event.target.closest ? event.target.closest('[data-wipe-open]') : null;
     if (open) {
       event.preventDefault();
-      document.getElementById('hc-wipe-dialog')?.showModal();
+      openOverlay(document.getElementById('hc-wipe-dialog'));
     }
   });
   document.addEventListener('input', (event) => {
-    if (event.target.name !== 'wipe_keyword') {
-      return;
-    }
-    const step = document.querySelector('[data-wipe-step2]');
-    if (step) {
-      step.hidden = event.target.value !== 'Confirm Delete';
+    if (event.target.name === 'wipe_keyword') {
+      syncWipe();
     }
   });
+
+  function setMenuOpen(button, open) {
+    const panel = button.parentElement ? button.parentElement.querySelector('.hc-bell-panel, .hc-account-panel') : null;
+    if (panel) {
+      panel.hidden = !open;
+    }
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function closeMenu(selector) {
+    document.querySelectorAll(selector).forEach((button) => setMenuOpen(button, false));
+  }
+
+  function openOverlay(dialog) {
+    if (!dialog) {
+      return;
+    }
+    dialog.classList.remove('is-closed');
+    if (dialog.showModal && !dialog.open) {
+      dialog.showModal();
+    }
+    syncWipe();
+  }
+
+  function closeOverlay(dialog) {
+    if (!dialog) {
+      return;
+    }
+    if (dialog.close && dialog.open) {
+      dialog.close();
+    }
+    dialog.classList.add('is-closed');
+  }
+
+  function syncWipe() {
+    const keyword = document.querySelector('[name="wipe_keyword"]');
+    const choice = document.querySelector('[name="wipe_yes"]');
+    const button = document.querySelector('[data-wipe-go]');
+    if (!button) {
+      return;
+    }
+    const word = keyword && keyword.value === 'Confirm Delete';
+    const yes = choice && choice.value === 'YES';
+    button.disabled = !(word && yes);
+  }
+
+  function paintSwitch(input) {
+    const item = input.closest('.form-type-checkbox');
+    if (!item) {
+      return;
+    }
+    const on = input.checked;
+    item.classList.toggle('is-on', on);
+    const badge = item.querySelector('.hc-switch-badge');
+    const title = (item.querySelector('.hc-switch-name') ? item.querySelector('.hc-switch-name').textContent : '').trim().toLowerCase();
+    if (badge) {
+      badge.textContent = title === 'active' ? (on ? 'Active' : 'Inactive') : (on ? 'On' : 'Off');
+    }
+  }
+
+  function upgradeSwitch(item) {
+    if (!item || item.dataset.hcSwitch === '1') {
+      return;
+    }
+    const input = item.querySelector('input[type="checkbox"]');
+    if (!input) {
+      return;
+    }
+    item.dataset.hcSwitch = '1';
+    input.classList.add('hc-ios');
+    const label = item.querySelector('label');
+    if (label && input.id && !label.contains(input)) {
+      label.htmlFor = input.id;
+    }
+    if (label && !label.querySelector('.hc-switch-ui')) {
+      const track = document.createElement('span');
+      track.className = 'hc-switch-ui';
+      track.setAttribute('aria-hidden', 'true');
+      label.insertBefore(track, label.firstChild);
+    }
+    if (label && !label.querySelector('.hc-switch-name')) {
+      const name = document.createElement('span');
+      name.className = 'hc-switch-name';
+      const bits = [];
+      Array.from(label.childNodes).forEach((node) => {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+          bits.push(node.textContent.trim());
+          node.textContent = '';
+        }
+      });
+      name.textContent = bits.join(' ');
+      label.appendChild(name);
+    }
+    if (label && !label.querySelector('.hc-switch-badge')) {
+      const badge = document.createElement('span');
+      badge.className = 'hc-switch-badge';
+      badge.setAttribute('aria-hidden', 'true');
+      label.appendChild(badge);
+    }
+    input.addEventListener('change', () => paintSwitch(input));
+    paintSwitch(input);
+  }
+
+  function upgradeSwitches(context) {
+    const root = context && context.querySelectorAll ? context : document;
+    root.querySelectorAll('.form-type-checkbox').forEach(upgradeSwitch);
+    if (root.matches && root.matches('.form-type-checkbox')) {
+      upgradeSwitch(root);
+    }
+  }
+
+  upgradeSwitches(document);
+
+  if (window.Drupal && window.once) {
+    window.Drupal.behaviors.hcSwitch = {
+      attach(context) {
+        window.once('hc-switch', '.form-type-checkbox', context).forEach(upgradeSwitch);
+      },
+    };
+    window.Drupal.behaviors.hcUserMenu = {
+      attach(context) {
+        window.once('hc-user-menu', '[data-account], [data-bell]', context).forEach((button) => {
+          if (!button.hasAttribute('aria-expanded')) {
+            button.setAttribute('aria-expanded', 'false');
+          }
+        });
+        window.once('hc-user-menu-keys', 'html', context).forEach(() => {
+          document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') {
+              return;
+            }
+            closeMenu('[data-bell]');
+            closeMenu('[data-account]');
+            closeOverlay(document.getElementById('hc-wipe-dialog'));
+          });
+        });
+      },
+    };
+  }
 })();

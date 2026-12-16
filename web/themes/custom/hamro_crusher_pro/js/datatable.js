@@ -116,6 +116,10 @@
     if (!slot || slot.dataset.bound === '1') {
       return;
     }
+    if (slot.getAttribute('href') && !slot.hasAttribute('hidden')) {
+      slot.dataset.bound = '1';
+      return;
+    }
     const link = document.querySelector('#block-hamro-crusher-pro-local-actions a, ul.action-links a, a.button-action');
     if (!link || !link.getAttribute('href')) {
       return;
@@ -156,6 +160,98 @@
   function csvCell(value) {
     return '"' + value.replace(/"/g, '""') + '"';
   }
+
+  let csrfToken = '';
+
+  function sessionToken() {
+    if (csrfToken) {
+      return Promise.resolve(csrfToken);
+    }
+    return fetch('/session/token', { credentials: 'same-origin' }).then((response) => response.text()).then((text) => {
+      csrfToken = text.trim();
+      return csrfToken;
+    });
+  }
+
+  function closeRate(button, text) {
+    button.textContent = text;
+    button.classList.remove('is-editing');
+  }
+
+  function commitRate(button, input, previous) {
+    if (button.dataset.saving === '1') {
+      return;
+    }
+    const rate = Math.max(0, Math.round(Number(input.value)));
+    if (!Number.isFinite(rate)) {
+      closeRate(button, previous);
+      return;
+    }
+    if (String(rate) === String(button.dataset.rate || '')) {
+      closeRate(button, previous);
+      return;
+    }
+    button.dataset.saving = '1';
+    sessionToken().then((token) => fetch('/crusher/materials/' + button.dataset.id + '/rate', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': token,
+      },
+      body: JSON.stringify({ rate: rate }),
+    })).then((response) => {
+      if (!response.ok) {
+        throw new Error('rate');
+      }
+      return response.json();
+    }).then((payload) => {
+      button.dataset.rate = String(payload.rate);
+      closeRate(button, payload.label || previous);
+    }).catch(() => {
+      closeRate(button, previous);
+    }).finally(() => {
+      delete button.dataset.saving;
+    });
+  }
+
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest ? event.target.closest('[data-material-rate]') : null;
+    if (!button || button.classList.contains('is-editing')) {
+      return;
+    }
+    event.preventDefault();
+    const previous = button.textContent.trim();
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.step = '1';
+    input.min = '0';
+    input.inputMode = 'numeric';
+    input.className = 'hc-rate-input';
+    input.value = button.dataset.rate || '0';
+    button.classList.add('is-editing');
+    button.textContent = '';
+    button.appendChild(input);
+    input.focus();
+    input.select();
+    input.addEventListener('keydown', (keyEvent) => {
+      if (keyEvent.key === 'Enter') {
+        keyEvent.preventDefault();
+        input.blur();
+      }
+      else if (keyEvent.key === 'Escape') {
+        keyEvent.preventDefault();
+        input.dataset.skip = '1';
+        closeRate(button, previous);
+      }
+    });
+    input.addEventListener('blur', () => {
+      if (input.dataset.skip === '1') {
+        return;
+      }
+      commitRate(button, input, previous);
+    });
+  });
 
   document.querySelectorAll('table.hc-table').forEach(bind);
 })();

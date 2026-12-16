@@ -151,6 +151,20 @@ hamro_crusher_core.materials:
   requirements:
     _permission: 'access crusher overview'
 
+hamro_crusher_core.material_rate:
+  path: '/crusher/materials/{material_item}/rate'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\CatalogController::saveRate'
+  methods: [POST]
+  requirements:
+    _permission: 'administer material item+access crusher overview'
+    _csrf_request_header_token: 'TRUE'
+    material_item: \d+
+  options:
+    parameters:
+      material_item:
+        type: entity:material_item
+
 hamro_crusher_core.backup_download:
   path: '/settings/backup/download'
   defaults:
