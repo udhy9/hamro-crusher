@@ -10,7 +10,7 @@ use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\hamro_crusher_core\Entity\MaterialItemInterface;
 
 /**
- * Append-only stock history. Live stock is only changed through this service.
+ * Append-only stock history for material live stock movements.
  */
 final class StockLedger {
 
@@ -60,6 +60,27 @@ final class StockLedger {
       return;
     }
     $this->insert($item, $action, 0, $change, (float) $item->get('live_stock_cft')->value, $reason);
+  }
+
+  /**
+   * Writes an immutable ledger row after a direct live-stock edit on the form.
+   *
+   * Stock on the material entity must already be saved to $newQty.
+   */
+  public function recordManualEdit(int $materialId, float $oldQty, float $newQty, string $reason = 'Manual stock edit / opening balance update'): void {
+    $item = $this->load($materialId);
+    if (!$item) {
+      return;
+    }
+    $old = round($oldQty, 3);
+    $next = max(0, round($newQty, 3));
+    $delta = round($next - $old, 3);
+    if (abs($delta) < 0.001) {
+      return;
+    }
+    $action = abs($old) < 0.001 ? 'opening_stock' : 'manual_edit';
+    $unit = $this->unit($item);
+    $this->insert($item, $action, $delta, $this->formatChange($delta, $unit), $next, $reason);
   }
 
   /**

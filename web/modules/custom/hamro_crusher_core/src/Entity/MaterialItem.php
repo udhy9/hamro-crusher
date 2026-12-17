@@ -163,7 +163,7 @@ class MaterialItem extends ContentEntityBase implements MaterialItemInterface {
       ->setDisplayConfigurable('view', TRUE);
 
     $fields['live_stock_cft'] = BaseFieldDefinition::create('decimal')
-      ->setLabel(new TranslatableMarkup('Live stock (CFT)'))
+      ->setLabel(new TranslatableMarkup('Live stock (CFT / Pcs)'))
       ->setSetting('precision', 16)
       ->setSetting('scale', 3)
       ->setDefaultValue('0.000')

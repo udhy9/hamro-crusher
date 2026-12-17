@@ -312,6 +312,12 @@ final class PlantSettingsForm extends FormBase {
       $this->messenger()->addError($this->t('Wipe stopped: @message', ['@message' => $e->getMessage()]));
       return;
     }
+    $manager = \Drupal::entityTypeManager();
+    foreach (['fleet_machinery', 'material_item', 'trade_entry'] as $type) {
+      if ($manager->hasDefinition($type)) {
+        $manager->getStorage($type)->resetCache();
+      }
+    }
     $this->messenger()->addStatus($this->t('Transaction data and vehicles were wiped. Material names stayed, and live stock is now zero.'));
     $form_state->setRedirect('hamro_crusher_core.dashboard');
   }
