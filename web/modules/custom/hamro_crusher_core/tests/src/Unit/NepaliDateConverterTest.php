@@ -71,4 +71,26 @@ final class NepaliDateConverterTest extends TestCase {
     $this->assertSame('2081/82', $bounds['label']);
   }
 
+  /**
+   * Poush 2083 has 30 days, and the day after Mangsir 29 is Poush 1.
+   *
+   * @covers ::daysInMonth
+   * @covers ::bsToAd
+   * @covers ::adToBs
+   */
+  public function testPoush2083JoinsTheNextMonth(): void {
+    $this->assertSame(29, $this->converter->daysInMonth(2083, 8));
+    $this->assertSame(30, $this->converter->daysInMonth(2083, 9));
+
+    $mangsirEnd = $this->converter->bsToAd(2083, 8, 29);
+    $poushStart = $this->converter->bsToAd(2083, 9, 1);
+    $poushEnd = $this->converter->bsToAd(2083, 9, 30);
+    $maghStart = $this->converter->bsToAd(2083, 10, 1);
+
+    $this->assertSame($mangsirEnd->modify('+1 day')->format('Y-m-d'), $poushStart->format('Y-m-d'));
+    $this->assertSame($poushEnd->modify('+1 day')->format('Y-m-d'), $maghStart->format('Y-m-d'));
+    $this->assertSame('2083-09-01', $this->converter->adToBs($poushStart)['formatted']);
+    $this->assertSame('2083-10-01', $this->converter->adToBs($maghStart)['formatted']);
+  }
+
 }

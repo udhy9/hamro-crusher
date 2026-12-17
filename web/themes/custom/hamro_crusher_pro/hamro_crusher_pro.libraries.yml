@@ -1,5 +1,5 @@
 global:
-  version: 2.15
+  version: 2.16
   css:
     theme:
       css/pro.css: {}
@@ -8,6 +8,7 @@ global:
     js/shell.js: {}
     js/datatable.js: {}
     js/calendar.js: {}
+    js/stock.js: {}
   dependencies:
     - core/drupal
     - core/once

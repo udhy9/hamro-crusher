@@ -384,6 +384,16 @@ final class TradeEntryForm extends FormBase {
       'uid' => $this->currentUser()->id(),
     ]);
     $entry->save();
+    $moved = (float) ($quote['quantity'] ?? 0);
+    if ($id && $moved > 0) {
+      \Drupal::service('hamro_crusher_core.books')->adjustStock(
+        (int) $id,
+        $kind === 'purchase' ? $moved : -$moved,
+        NULL,
+        $kind === 'purchase' ? 'purchase' : 'sale',
+        ucfirst($kind) . ' bill',
+      );
+    }
     $this->postDriverLedger($form_state, $kind);
     $this->messenger()->addStatus($this->t('Saved @kind for @total.', [
       '@kind' => $kind,

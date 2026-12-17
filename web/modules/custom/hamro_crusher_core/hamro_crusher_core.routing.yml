@@ -151,6 +151,54 @@ hamro_crusher_core.materials:
   requirements:
     _permission: 'access crusher overview'
 
+hamro_crusher_core.material_stock:
+  path: '/crusher/materials/{material_item}/stock'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\CatalogController::addStock'
+  methods: [POST]
+  requirements:
+    _permission: 'access crusher overview'
+    _csrf_request_header_token: 'TRUE'
+    material_item: \d+
+  options:
+    parameters:
+      material_item:
+        type: entity:material_item
+
+hamro_crusher_core.material_history:
+  path: '/crusher/materials/{material_item}/history'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\CatalogController::history'
+  methods: [GET]
+  requirements:
+    _permission: 'access crusher overview'
+    material_item: \d+
+  options:
+    parameters:
+      material_item:
+        type: entity:material_item
+
+hamro_crusher_core.material_history_csv:
+  path: '/crusher/materials/{material_item}/history.csv'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\CatalogController::historyCsv'
+  methods: [GET]
+  requirements:
+    _permission: 'access crusher overview'
+    material_item: \d+
+  options:
+    parameters:
+      material_item:
+        type: entity:material_item
+
+hamro_crusher_core.material_similar:
+  path: '/crusher/materials/similar'
+  defaults:
+    _controller: '\Drupal\hamro_crusher_core\Controller\CatalogController::similar'
+  methods: [GET]
+  requirements:
+    _permission: 'access crusher overview'
+
 hamro_crusher_core.material_rate:
   path: '/crusher/materials/{material_item}/rate'
   defaults:

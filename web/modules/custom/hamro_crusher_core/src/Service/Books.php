@@ -157,17 +157,14 @@ final class Books {
     return $rows;
   }
 
-  public function adjustStock(int $materialId, float $delta, ?int $plantId = NULL): void {
+  public function adjustStock(int $materialId, float $delta, ?int $plantId = NULL, string $action = 'adjustment', string $reason = ''): void {
     if (!$this->entities->hasDefinition('material_item') || $materialId <= 0 || abs($delta) < 0.0001) {
       return;
     }
-    $item = $this->entities->getStorage('material_item')->load($materialId);
-    if (!$item) {
+    $result = \Drupal::service('hamro_crusher_core.stock_ledger')->apply($materialId, $delta, $action, $reason);
+    if (empty($result['ok'])) {
       return;
     }
-    $next = max(0, (float) $item->get('live_stock_cft')->value + $delta);
-    $item->set('live_stock_cft', (string) round($next, 2));
-    $item->save();
     $plant = $plantId ?: $this->activePlantId();
     $map = $this->buckets();
     $map[$plant][$materialId] = max(0, (float) ($map[$plant][$materialId] ?? 0) + $delta);
@@ -198,6 +195,7 @@ final class Books {
       'qty' => $move,
     ]);
     $this->keyValue->get('hamro_crusher_transfers')->set('log', array_slice($log, 0, 20));
+    \Drupal::service('hamro_crusher_core.stock_ledger')->note($materialId, 'adjustment', '0 CFT', 'Yard transfer of ' . $move . ' CFT');
   }
 
   /**
@@ -220,10 +218,10 @@ final class Books {
     if ($inputQty <= 0 || $produced <= 0) {
       throw new \RuntimeException('Enter the boulder used and at least one output.');
     }
-    $this->adjustStock($inputMaterial, -$inputQty);
+    $this->adjustStock($inputMaterial, -$inputQty, NULL, 'crushing', 'Crushing input');
     foreach ($outputs as $row) {
       if ($row['qty'] > 0 && $row['material'] > 0) {
-        $this->adjustStock((int) $row['material'], (float) $row['qty']);
+        $this->adjustStock((int) $row['material'], (float) $row['qty'], NULL, 'crushing', 'Crushing output');
       }
     }
     $yield = round($produced / $inputQty * 100, 1);

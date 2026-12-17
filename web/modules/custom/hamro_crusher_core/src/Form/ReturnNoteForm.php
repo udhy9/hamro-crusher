@@ -160,7 +160,7 @@ final class ReturnNoteForm extends FormBase {
     $moved = round($qty * $share, 2);
     $materialId = $this->matchMaterial((string) $original->get('material_label')->value);
     if ($materialId) {
-      $this->books->adjustStock($materialId, $kind === 'sale_return' ? $moved : -$moved);
+      $this->books->adjustStock($materialId, $kind === 'sale_return' ? $moved : -$moved, NULL, 'return', $kind === 'sale_return' ? 'Sale return' : 'Purchase return');
     }
     $split = \Drupal::service('hamro_crusher_core.filters')->settlement($original);
     $remaining = max(0, round($split['remaining'] - $amount, 2));

@@ -483,7 +483,7 @@
       openOverlay(document.getElementById(opener.getAttribute('data-modal-open')));
     }
     if (event.target.closest('[data-modal-close]')) {
-      closeOverlay(event.target.closest('dialog') || document.getElementById('hc-wipe-dialog'));
+      closeOverlay(event.target.closest('.hc-modal') || event.target.closest('dialog') || document.getElementById('hc-wipe-dialog'));
     }
     const copy = event.target.closest('[data-hisab-copy]');
     if (copy) {

@@ -1,4 +1,7 @@
 services:
+  hamro_crusher_core.stock_ledger:
+    class: Drupal\hamro_crusher_core\Service\StockLedger
+    arguments: ['@database', '@entity_type.manager', '@current_user', '@hamro_crusher_core.nepali_date_converter']
   hamro_crusher_core.nepali_date_converter:
     class: Drupal\hamro_crusher_core\Service\NepaliDateConverter
     arguments: ['@datetime.time']

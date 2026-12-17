@@ -1289,3 +1289,31 @@ button.hc-ota-check.is-busy::before {
   text-align: center;
 }
 .hc-login-help a { color: #163C8C; font-weight: 650; }
+.hc-row-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.hc-row-actions .hc-row-action, button.hc-row-action {
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #163C8C;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: none;
+}
+.hc-stock-match {
+  grid-column: 1 / -1;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff7ed;
+  color: #9a3412;
+}
+.hc-stock-match[hidden] { display: none !important; }
+form.hc-material-form.is-stock > .form-item:not(.hc-stock-only),
+form.hc-material-form.is-stock > details { display: none; }
+form.hc-material-form .hc-stock-only { display: none; }
+form.hc-material-form.is-stock .hc-stock-only { display: block; }
+#hc-ledger-modal .hc-modal-card { max-width: 920px; overflow: auto; }
+#hc-stock-modal label, #hc-ledger-modal label { display: block; margin: 10px 0; font-weight: 650; }
+#hc-stock-modal input { width: 100%; margin-top: 4px; }

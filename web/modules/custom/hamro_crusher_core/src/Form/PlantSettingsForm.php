@@ -232,7 +232,7 @@ final class PlantSettingsForm extends FormBase {
         '#suffix' => '</div>',
       ];
       $form['danger']['heading'] = [
-        '#markup' => '<h2>Danger Zone</h2><p class="hc-lead">Wipes sales, purchases, weighbridge tickets, fuel, servicing, driver salary and peski, bhada, cash and credit ledgers, and audit logs. Materials, vehicle types, payment modes, settings, and the admin user stay.</p>',
+        '#markup' => '<h2>Danger Zone</h2><p class="hc-lead">Wipes sales, purchases, weighbridge tickets, fuel, servicing, driver salary and peski, bhada, cash and credit ledgers, credit and debit notes, audit logs, and every registered vehicle. Material names, rates, and categories stay, and live stock is reset to zero. Vehicle types, payment modes, settings, and the admin user stay.</p>',
       ];
       $form['danger']['open'] = [
         '#type' => 'html_tag',
@@ -244,7 +244,7 @@ final class PlantSettingsForm extends FormBase {
         '#type' => 'textfield',
         '#title' => $this->t('Type Confirm Delete'),
         '#description' => $this->t('This permanently erases every transaction. Type the exact words Confirm Delete to continue.'),
-        '#prefix' => '<div class="hc-modal is-closed" id="hc-wipe-dialog"><div class="hc-modal-card"><h2>Reset and wipe data</h2><p>All transactional data will be permanently erased. A safety backup is taken first. Basic lookup lists stay.</p>',
+        '#prefix' => '<div class="hc-modal is-closed" id="hc-wipe-dialog"><div class="hc-modal-card"><h2>Reset and wipe data</h2><p>Sales, purchases, vehicles, and stock history will be erased. A safety backup is taken first. Material names stay, and their live stock becomes zero.</p>',
       ];
       $form['danger']['wipe_yes'] = [
         '#type' => 'select',
@@ -312,7 +312,7 @@ final class PlantSettingsForm extends FormBase {
       $this->messenger()->addError($this->t('Wipe stopped: @message', ['@message' => $e->getMessage()]));
       return;
     }
-    $this->messenger()->addStatus($this->t('Transaction data was wiped. Materials, vehicles, settings, and the admin user were kept.'));
+    $this->messenger()->addStatus($this->t('Transaction data and vehicles were wiped. Material names stayed, and live stock is now zero.'));
     $form_state->setRedirect('hamro_crusher_core.dashboard');
   }
 

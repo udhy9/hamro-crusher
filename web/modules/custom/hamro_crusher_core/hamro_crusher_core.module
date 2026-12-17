@@ -294,7 +294,7 @@ function hamro_crusher_core_create_backup(): array {
 function hamro_crusher_core_wipe_transactions(): void {
   hamro_crusher_core_create_backup();
   $manager = \Drupal::entityTypeManager();
-  foreach (['trade_entry', 'weighbridge_ticket', 'plant_expense', 'ird_invoice'] as $type) {
+  foreach (['trade_entry', 'weighbridge_ticket', 'plant_expense', 'ird_invoice', 'ird_note', 'ird_audit_log', 'fleet_machinery', 'production_batch', 'machine_shift_log'] as $type) {
     if (!$manager->hasDefinition($type)) {
       continue;
     }
@@ -310,6 +310,9 @@ function hamro_crusher_core_wipe_transactions(): void {
       $item->set('live_stock_cft', '0');
       $item->save();
     }
+  }
+  if (\Drupal::database()->schema()->tableExists('hamro_crusher_stock_ledger')) {
+    \Drupal::database()->truncate('hamro_crusher_stock_ledger')->execute();
   }
   foreach ([
     'hamro_crusher_yard_stock' => 'map',

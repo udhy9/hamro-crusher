@@ -75,8 +75,46 @@ function hamro_crusher_core_update_11003(): void {
 }
 
 /**
- * Removes the stock Drupal branding and admin menus from the page.
+ * Stock ledger shared by purchases, sales, crushing, and manual additions.
  */
+function hamro_crusher_core_schema(): array {
+  return [
+    'hamro_crusher_stock_ledger' => [
+      'description' => 'Immutable material stock history.',
+      'fields' => [
+        'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+        'material_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE],
+        'date_bs' => ['type' => 'varchar', 'length' => 10, 'not null' => TRUE, 'default' => ''],
+        'date_ad' => ['type' => 'varchar', 'length' => 10, 'not null' => TRUE, 'default' => ''],
+        'changed' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+        'action_type' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => ''],
+        'qty_change' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+        'qty_delta' => ['type' => 'numeric', 'precision' => 14, 'scale' => 3, 'not null' => TRUE, 'default' => 0],
+        'unit' => ['type' => 'varchar', 'length' => 8, 'not null' => TRUE, 'default' => 'CFT'],
+        'balance_after' => ['type' => 'numeric', 'precision' => 14, 'scale' => 3, 'not null' => TRUE, 'default' => 0],
+        'reference' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+        'uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+        'username' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      ],
+      'primary key' => ['id'],
+      'indexes' => [
+        'material' => ['material_id'],
+      ],
+    ],
+  ];
+}
+
+/**
+ * Creates the stock ledger table on plants that are already installed.
+ */
+function hamro_crusher_core_update_11005(): void {
+  $schema = \Drupal::database()->schema();
+  if ($schema->tableExists('hamro_crusher_stock_ledger')) {
+    return;
+  }
+  $schema->createTable('hamro_crusher_stock_ledger', hamro_crusher_core_schema()['hamro_crusher_stock_ledger']);
+}
+
 function hamro_crusher_core_update_11004(): void {
   $storage = \Drupal::entityTypeManager()->getStorage('block');
   $ids = $storage->getQuery()
