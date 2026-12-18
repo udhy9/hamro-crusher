@@ -290,40 +290,101 @@ function hamro_crusher_core_create_backup(): array {
 
 /**
  * Erases transactional rows and zeroes stock. Master catalogs stay.
+ *
+ * IRD invoice/audit rows are append-only via the entity API, so those tables
+ * are truncated directly. Vehicles are deleted; material names stay with
+ * live stock forced to zero.
  */
 function hamro_crusher_core_wipe_transactions(): void {
   hamro_crusher_core_create_backup();
   $manager = \Drupal::entityTypeManager();
-  foreach (['trade_entry', 'weighbridge_ticket', 'plant_expense', 'ird_invoice', 'ird_note', 'ird_audit_log', 'fleet_machinery', 'production_batch', 'machine_shift_log'] as $type) {
+  $database = \Drupal::database();
+  $schema = $database->schema();
+
+  // Soft transactional entities first (references to vehicles go away here).
+  foreach (['trade_entry', 'weighbridge_ticket', 'plant_expense', 'production_batch', 'machine_shift_log'] as $type) {
     if (!$manager->hasDefinition($type)) {
       continue;
     }
     $storage = $manager->getStorage($type);
     $ids = $storage->getQuery()->accessCheck(FALSE)->execute();
     if ($ids) {
-      $storage->delete($storage->loadMultiple($ids));
+      try {
+        $storage->delete($storage->loadMultiple($ids));
+      }
+      catch (\Throwable $e) {
+        \Drupal::logger('hamro_crusher_core')->error('Wipe could not delete @type: @message', [
+          '@type' => $type,
+          '@message' => $e->getMessage(),
+        ]);
+      }
+    }
+    $storage->resetCache();
+  }
+
+  // Immutable IRD ledgers block entity DELETE — wipe the base tables instead.
+  foreach (['ird_invoice', 'ird_note', 'ird_audit_log'] as $table) {
+    if ($schema->tableExists($table)) {
+      $database->truncate($table)->execute();
+    }
+    if ($manager->hasDefinition($table)) {
+      $manager->getStorage($table)->resetCache();
     }
   }
+
+  // Vehicles: delete every Own Fleet and Hired (Bhada) row. Type/size options
+  // (Tipper / Nissan / Tractor) live only as form lookups, not entities.
+  if ($manager->hasDefinition('fleet_machinery')) {
+    $storage = $manager->getStorage('fleet_machinery');
+    $ids = $storage->getQuery()->accessCheck(FALSE)->execute();
+    if ($ids) {
+      $storage->delete($storage->loadMultiple($ids));
+    }
+    // Belt-and-suspenders if any row survived entity delete hooks.
+    if ($schema->tableExists('fleet_machinery')) {
+      $left = (int) $database->select('fleet_machinery', 'f')->countQuery()->execute()->fetchField();
+      if ($left > 0) {
+        $database->truncate('fleet_machinery')->execute();
+      }
+    }
+    $storage->resetCache();
+  }
+
+  // Material catalog stays; live stock becomes zero on every row.
   if ($manager->hasDefinition('material_item')) {
-    foreach ($manager->getStorage('material_item')->loadMultiple() as $item) {
+    $storage = $manager->getStorage('material_item');
+    foreach ($storage->loadMultiple() as $item) {
       $item->set('live_stock_kg', '0');
       $item->set('live_stock_cft', '0');
       $item->save();
     }
+    if ($schema->tableExists('material_item')) {
+      $database->update('material_item')
+        ->fields([
+          'live_stock_kg' => '0',
+          'live_stock_cft' => '0',
+        ])
+        ->execute();
+    }
+    $storage->resetCache();
   }
-  if (\Drupal::database()->schema()->tableExists('hamro_crusher_stock_ledger')) {
-    \Drupal::database()->truncate('hamro_crusher_stock_ledger')->execute();
+
+  if ($schema->tableExists('hamro_crusher_stock_ledger')) {
+    $database->truncate('hamro_crusher_stock_ledger')->execute();
   }
+
   foreach ([
     'hamro_crusher_yard_stock' => 'map',
     'hamro_crusher_crush' => 'log',
     'hamro_crusher_transfers' => 'log',
     'hamro_crusher_handover' => 'log',
   ] as $collection => $key) {
-    \Drupal::keyValue($collection)->set($key, $key === 'map' ? [] : []);
+    \Drupal::keyValue($collection)->set($key, []);
   }
-  $schema = \Drupal::database()->schema();
+
   if ($schema->tableExists('watchdog')) {
-    \Drupal::database()->truncate('watchdog')->execute();
+    $database->truncate('watchdog')->execute();
   }
+
+  drupal_flush_all_caches();
 }

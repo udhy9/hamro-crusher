@@ -38,10 +38,18 @@ final class TradeEntryForm extends FormBase {
     $form['entry_kind'] = ['#type' => 'value', '#value' => $kind];
 
     $materials = [];
+    $materialMeta = [];
     if ($this->entities->hasDefinition('material_item')) {
       foreach ($this->entities->getStorage('material_item')->loadMultiple() as $item) {
         $origin = $item->hasField('origin') ? $item->get('origin')->value : '';
         $materials[$item->id()] = trim($item->label() . ($origin ? ' — ' . $origin : ''));
+        $mode = $item->hasField('billing_mode') ? (string) $item->get('billing_mode')->value : 'cft';
+        $materialMeta[$item->id()] = [
+          'mode' => $mode === 'piece' || $mode === 'trip' || $mode === 'cft' ? $mode : 'cft',
+          'rate' => (float) $item->get('sale_rate_npr')->value,
+          'name' => (string) $item->label(),
+          'type' => $item->hasField('material_type') ? (string) $item->get('material_type')->value : '',
+        ];
       }
     }
 
@@ -63,6 +71,10 @@ final class TradeEntryForm extends FormBase {
       '#title' => $this->t('Material, origin, and size'),
       '#options' => $materials ?: ['' => $this->t('- Add materials first -')],
       '#required' => (bool) $materials,
+      '#attributes' => [
+        'data-material-pick' => '1',
+        'data-materials' => json_encode($materialMeta),
+      ],
     ];
     $form['vehicle_type'] = [
       '#type' => 'select',
@@ -130,6 +142,27 @@ final class TradeEntryForm extends FormBase {
         'piece' => $this->t('By piece (brick)'),
       ],
       '#default_value' => 'trip',
+      '#attributes' => [
+        'class' => ['hc-pills', 'hc-segment', 'hc-billing-mode'],
+        'data-billing-mode' => '1',
+      ],
+    ];
+    $cftVisible = [
+      'visible' => [
+        ':input[name="pricing_mode"]' => ['value' => 'cft'],
+      ],
+    ];
+    $tripOrCft = [
+      'visible' => [
+        [':input[name="pricing_mode"]' => ['value' => 'trip']],
+        'or',
+        [':input[name="pricing_mode"]' => ['value' => 'cft']],
+      ],
+    ];
+    $pieceVisible = [
+      'visible' => [
+        ':input[name="pricing_mode"]' => ['value' => 'piece'],
+      ],
     ];
     $form['trips'] = [
       '#type' => 'number',
@@ -137,6 +170,8 @@ final class TradeEntryForm extends FormBase {
       '#step' => '1',
       '#min' => 0,
       '#default_value' => 1,
+      '#attributes' => ['data-billing-field' => 'trips'],
+      '#states' => $tripOrCft,
     ];
     $form['vehicle_cft'] = [
       '#type' => 'number',
@@ -144,27 +179,40 @@ final class TradeEntryForm extends FormBase {
       '#step' => '0.01',
       '#default_value' => 450,
       '#description' => $this->t('Used when billing by CFT and no manual volume is entered. Tipper 450, Nissan 180.'),
+      '#attributes' => ['data-billing-field' => 'vehicle_cft'],
+      '#states' => $cftVisible,
     ];
     $form['manual_cft'] = [
       '#type' => 'number',
       '#title' => $this->t('Manual CFT'),
       '#step' => '0.01',
       '#default_value' => 0,
+      '#attributes' => ['data-billing-field' => 'manual_cft'],
+      '#states' => $cftVisible,
     ];
     $form['pieces'] = [
       '#type' => 'number',
       '#title' => $this->t('Pieces'),
       '#step' => '1',
+      '#min' => 0,
       '#default_value' => 0,
+      '#attributes' => [
+        'step' => '1',
+        'data-billing-field' => 'pieces',
+      ],
+      '#states' => $pieceVisible,
     ];
     $form['rate'] = [
       '#type' => 'number',
-      '#title' => $this->t('Rate (NPR)'),
+      '#title' => $this->t('Rate (NPR / trip)'),
       '#step' => '1',
       '#min' => 0,
       '#required' => TRUE,
       '#default_value' => 0,
-      '#attributes' => ['placeholder' => '0'],
+      '#attributes' => [
+        'placeholder' => '0',
+        'data-rate-input' => '1',
+      ],
     ];
     $form['discount'] = [
       '#type' => 'number',

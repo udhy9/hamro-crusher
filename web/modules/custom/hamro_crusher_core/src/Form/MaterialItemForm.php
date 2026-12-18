@@ -17,12 +17,16 @@ final class MaterialItemForm extends CrusherEntityFormBase {
    */
   public function form(array $form, FormStateInterface $form_state): array {
     $form = parent::form($form, $form_state);
-    foreach (['live_stock_kg', 'live_stock_cft'] as $name) {
-      if (isset($form[$name]['widget'][0]['value'])) {
-        $form[$name]['widget'][0]['value']['#attributes']['readonly'] = 'readonly';
-        $form[$name]['#disabled'] = TRUE;
-        $form[$name]['widget'][0]['value']['#description'] = $this->t('Live stock is read-only. Use + Add Stock so the change is written to the ledger.');
-      }
+    if (isset($form['live_stock_cft']['widget'][0]['value'])) {
+      $form['live_stock_cft']['widget'][0]['value']['#title'] = $this->t('Live stock (CFT / Pcs)');
+      $form['live_stock_cft']['widget'][0]['value']['#step'] = 1;
+      $form['live_stock_cft']['widget'][0]['value']['#attributes']['step'] = '1';
+      $form['live_stock_cft']['widget'][0]['value']['#description'] = $this->t('Edit the yard balance directly when setting up stock. The change is written to the ledger. Use + Add Stock for ongoing additions.');
+    }
+    if (isset($form['live_stock_kg']['widget'][0]['value'])) {
+      $form['live_stock_kg']['widget'][0]['value']['#step'] = 1;
+      $form['live_stock_kg']['widget'][0]['value']['#attributes']['step'] = '1';
+      $form['live_stock_kg']['widget'][0]['value']['#description'] = $this->t('Optional kg balance. CFT / Pcs is the primary ledger quantity.');
     }
     $entity = $this->getEntity();
     if ($entity->isNew()) {
@@ -128,35 +132,56 @@ final class MaterialItemForm extends CrusherEntityFormBase {
       $form_state->setRedirect('hamro_crusher_core.materials');
       return SAVED_UPDATED;
     }
+
     $before = NULL;
+    $oldQty = 0.0;
     if (!$entity->isNew()) {
       $before = $this->entityTypeManager->getStorage('material_item')->loadUnchanged($entity->id());
       if ($before instanceof MaterialItemInterface) {
-        $entity->set('live_stock_cft', $before->get('live_stock_cft')->value);
-        $entity->set('live_stock_kg', $before->get('live_stock_kg')->value);
+        $oldQty = (float) $before->get('live_stock_cft')->value;
       }
     }
     else {
+      $oldQty = 0.0;
+    }
+
+    $newQty = round((float) $entity->get('live_stock_cft')->value, 3);
+    if ($newQty < 0) {
+      $newQty = 0.0;
       $entity->set('live_stock_cft', '0');
-      $entity->set('live_stock_kg', '0');
     }
+
     $status = parent::save($form, $form_state);
-    if ($before instanceof MaterialItemInterface && $entity instanceof MaterialItemInterface) {
-      $notes = [];
-      $oldRate = (float) $before->get('sale_rate_npr')->value;
-      $newRate = (float) $entity->get('sale_rate_npr')->value;
-      if (abs($oldRate - $newRate) >= 0.5) {
-        $notes[] = 'Rate ' . (int) round($oldRate) . ' → ' . (int) round($newRate);
+
+    if ($entity instanceof MaterialItemInterface) {
+      $ledger = \Drupal::service('hamro_crusher_core.stock_ledger');
+      $savedQty = round((float) $entity->get('live_stock_cft')->value, 3);
+      if (abs($savedQty - $oldQty) >= 0.001) {
+        $ledger->recordManualEdit(
+          (int) $entity->id(),
+          $oldQty,
+          $savedQty,
+          'Manual stock edit / opening balance update',
+        );
       }
-      $oldDensity = (float) $before->get('kg_per_cft')->value;
-      $newDensity = (float) $entity->get('kg_per_cft')->value;
-      if (abs($oldDensity - $newDensity) >= 0.01) {
-        $notes[] = 'Density ' . $oldDensity . ' → ' . $newDensity . ' kg/CFT';
-      }
-      if ($notes) {
-        \Drupal::service('hamro_crusher_core.stock_ledger')->note((int) $entity->id(), 'rate_edit', implode('; ', $notes), 'Material edit');
+      if ($before instanceof MaterialItemInterface) {
+        $notes = [];
+        $oldRate = (float) $before->get('sale_rate_npr')->value;
+        $newRate = (float) $entity->get('sale_rate_npr')->value;
+        if (abs($oldRate - $newRate) >= 0.5) {
+          $notes[] = 'Rate ' . (int) round($oldRate) . ' → ' . (int) round($newRate);
+        }
+        $oldDensity = (float) $before->get('kg_per_cft')->value;
+        $newDensity = (float) $entity->get('kg_per_cft')->value;
+        if (abs($oldDensity - $newDensity) >= 0.01) {
+          $notes[] = 'Density ' . $oldDensity . ' → ' . $newDensity . ' kg/CFT';
+        }
+        if ($notes) {
+          $ledger->note((int) $entity->id(), 'rate_edit', implode('; ', $notes), 'Material edit');
+        }
       }
     }
+
     $form_state->setRedirect('hamro_crusher_core.materials');
     return $status;
   }

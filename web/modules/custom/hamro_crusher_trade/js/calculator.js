@@ -10,7 +10,78 @@
     return checked ? checked.value : 'trip';
   }
 
+  function setMode(form, value) {
+    const radio = form.querySelector('input[name="pricing_mode"][value="' + value + '"]');
+    if (!radio || radio.checked) {
+      return false;
+    }
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+
+  function rateLabel(pricing) {
+    if (pricing === 'piece') {
+      return 'Rate (NPR / piece)';
+    }
+    if (pricing === 'cft') {
+      return 'Rate (NPR / CFT)';
+    }
+    return 'Rate (NPR / trip)';
+  }
+
+  function setFieldVisible(form, name, show) {
+    const input = form.querySelector('[name="' + name + '"]');
+    if (!input) {
+      return;
+    }
+    const wrap = input.closest('.form-item, .js-form-item') || input.parentElement;
+    if (wrap) {
+      wrap.hidden = !show;
+      wrap.style.display = show ? '' : 'none';
+    }
+  }
+
+  function syncBillingFields(form) {
+    const pricing = mode(form);
+    setFieldVisible(form, 'trips', pricing === 'trip' || pricing === 'cft');
+    setFieldVisible(form, 'vehicle_cft', pricing === 'cft');
+    setFieldVisible(form, 'manual_cft', pricing === 'cft');
+    setFieldVisible(form, 'pieces', pricing === 'piece');
+
+    const rate = form.querySelector('[name="rate"]');
+    if (rate) {
+      const label = rate.closest('.form-item, .js-form-item')?.querySelector('label');
+      if (label) {
+        const required = label.querySelector('.form-required, .js-form-required');
+        label.textContent = rateLabel(pricing);
+        if (required) {
+          label.appendChild(required);
+        }
+      }
+      rate.setAttribute('data-rate-unit', pricing);
+    }
+
+    if ((pricing === 'trip' || pricing === 'cft') && num(form, 'trips') <= 0) {
+      const trips = form.querySelector('[name="trips"]');
+      if (trips) {
+        trips.value = '1';
+      }
+    }
+  }
+
+  function unitLabel(pricing, quantity) {
+    if (pricing === 'piece') {
+      return 'pcs';
+    }
+    if (pricing === 'cft') {
+      return 'CFT';
+    }
+    return quantity === 1 ? 'trip' : 'trips';
+  }
+
   function paint(form) {
+    syncBillingFields(form);
     const pricing = mode(form);
     const trips = num(form, 'trips');
     const rate = num(form, 'rate');
@@ -20,14 +91,11 @@
     const discount = num(form, 'discount');
     const vat = form.querySelector('[name="vat"]')?.checked;
     let quantity = trips;
-    let unit = 'trip';
     if (pricing === 'piece') {
       quantity = pieces;
-      unit = 'piece';
     }
     else if (pricing === 'cft') {
       quantity = manual > 0 ? manual : trips * capacity;
-      unit = 'CFT';
     }
     const subtotal = Math.max(0, quantity * rate - discount);
     const vatAmount = vat ? subtotal * 0.13 : 0;
@@ -39,7 +107,7 @@
     });
     const out = form.querySelector('[data-trade-total]');
     if (out) {
-      out.textContent = money + ' · ' + quantity.toLocaleString('en-IN', { maximumFractionDigits: 3 }) + ' ' + unit;
+      out.textContent = money + ' · ' + quantity.toLocaleString('en-IN', { maximumFractionDigits: 3 }) + ' ' + unitLabel(pricing, quantity);
     }
     const bill = form.querySelector('[data-bill-total]');
     if (bill) {
@@ -64,6 +132,51 @@
       if (note) {
         note.textContent = remaining < -0.009 ? 'Credit carry-forward' : '';
       }
+    }
+  }
+
+  function materialMap(form) {
+    const pick = form.querySelector('[data-material-pick]');
+    if (!pick) {
+      return {};
+    }
+    try {
+      return JSON.parse(pick.getAttribute('data-materials') || '{}');
+    }
+    catch (error) {
+      return {};
+    }
+  }
+
+  function isBrickMaterial(row) {
+    if (!row) {
+      return false;
+    }
+    if (row.mode === 'piece' || row.type === 'itta') {
+      return true;
+    }
+    const name = String(row.name || '').toLowerCase();
+    return name.includes('brick') || name.includes('itta') || name.includes('इट्टा');
+  }
+
+  function syncMaterial(form) {
+    const pick = form.querySelector('[data-material-pick]');
+    if (!pick || !pick.value) {
+      return;
+    }
+    const row = materialMap(form)[pick.value];
+    if (!row) {
+      return;
+    }
+    if (isBrickMaterial(row)) {
+      setMode(form, 'piece');
+    }
+    else if (row.mode === 'trip' || row.mode === 'cft') {
+      // Keep the operator's current billing mode unless material is piece-based.
+    }
+    const rate = form.querySelector('[name="rate"]');
+    if (rate && Number(row.rate) > 0 && (num(form, 'rate') <= 0 || isBrickMaterial(row))) {
+      rate.value = String(Math.round(Number(row.rate)));
     }
   }
 
@@ -117,15 +230,49 @@
     }
   }
 
+  function bindBillingPills(form) {
+    form.querySelectorAll('input[name="pricing_mode"]').forEach((input) => {
+      const item = input.closest('.form-item, .js-form-item');
+      const label = item ? item.querySelector('label') : null;
+      if (!label || label.dataset.hcBillingBound === '1') {
+        return;
+      }
+      label.dataset.hcBillingBound = '1';
+      label.addEventListener('click', (event) => {
+        // Force the radio value + change event even when CSS clips the input.
+        if (!input.checked) {
+          input.checked = true;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        else {
+          syncBillingFields(form);
+          paint(form);
+        }
+        event.stopPropagation();
+      });
+    });
+  }
+
   Drupal.behaviors.hamroTradeCalculator = {
     attach(context) {
       once('hamro-trade', '[data-trade-form]', context).forEach((form) => {
+        bindBillingPills(form);
         form.addEventListener('input', () => paint(form));
-        form.addEventListener('change', () => {
-          syncFleet(form);
+        form.addEventListener('change', (event) => {
+          if (event.target && event.target.getAttribute('data-material-pick') === '1') {
+            syncMaterial(form);
+          }
+          if (event.target && event.target.name === 'pricing_mode') {
+            syncBillingFields(form);
+          }
+          if (event.target && (event.target.name === 'fleet_pick' || event.target.name === 'vehicle_type' || event.target.hasAttribute('data-fleet-pick'))) {
+            syncFleet(form);
+          }
           paint(form);
         });
         syncFleet(form);
+        syncMaterial(form);
+        syncBillingFields(form);
         paint(form);
       });
     },
